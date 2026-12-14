@@ -1,0 +1,315 @@
+[gd_scene load_steps=18 format=3]
+
+[ext_resource type="Script" path="res://scripts/vehicles/bicycle.gd" id="1"]
+
+[sub_resource type="StandardMaterial3D" id="frame"]
+albedo_color = Color(0.85, 0.12, 0.15, 1)
+metallic = 0.6
+roughness = 0.35
+[sub_resource type="StandardMaterial3D" id="tyre"]
+albedo_color = Color(0.06, 0.06, 0.06, 1)
+roughness = 0.9
+[sub_resource type="StandardMaterial3D" id="chrome"]
+albedo_color = Color(0.78, 0.8, 0.84, 1)
+metallic = 1.0
+roughness = 0.3
+[sub_resource type="StandardMaterial3D" id="saddle"]
+albedo_color = Color(0.1, 0.1, 0.1, 1)
+roughness = 0.7
+[sub_resource type="StandardMaterial3D" id="basket"]
+albedo_color = Color(0.62, 0.45, 0.25, 1)
+roughness = 0.95
+[sub_resource type="TorusMesh" id="tyre_mesh"]
+inner_radius = 0.29
+outer_radius = 0.33
+rings = 24
+ring_segments = 6
+
+[sub_resource type="CylinderMesh" id="tube"]
+top_radius = 0.018
+bottom_radius = 0.018
+height = 1.0
+radial_segments = 8
+
+[sub_resource type="CylinderMesh" id="spoke"]
+top_radius = 0.004
+bottom_radius = 0.004
+height = 0.58
+radial_segments = 4
+
+[sub_resource type="BoxMesh" id="saddle_mesh"]
+size = Vector3(0.14, 0.05, 0.26)
+
+[sub_resource type="BoxMesh" id="crank_arm"]
+size = Vector3(0.02, 0.36, 0.03)
+
+[sub_resource type="CylinderMesh" id="chainring"]
+top_radius = 0.09
+bottom_radius = 0.09
+height = 0.012
+radial_segments = 16
+
+[sub_resource type="BoxMesh" id="pedal"]
+size = Vector3(0.09, 0.02, 0.1)
+
+[sub_resource type="CylinderMesh" id="grip_mesh"]
+top_radius = 0.02
+bottom_radius = 0.02
+height = 0.1
+radial_segments = 8
+
+[sub_resource type="BoxMesh" id="basket_mesh"]
+size = Vector3(0.3, 0.18, 0.22)
+
+[sub_resource type="BoxShape3D" id="Shape_body"]
+size = Vector3(0.3, 0.55, 1.3)
+
+[sub_resource type="PhysicsMaterial" id="PM"]
+friction = 0.15
+bounce = 0.15
+
+[node name="Bicycle" type="VehicleBody3D"]
+collision_layer = 2
+collision_mask = 15
+mass = 70.0
+physics_material_override = SubResource("PM")
+center_of_mass_mode = 1
+center_of_mass = Vector3(0, 0.08, 0)
+script = ExtResource("1")
+can_hop = false
+nitro_flame_points = PackedVector3Array(0.06, 0.4, -0.85, -0.06, 0.4, -0.85)
+nitro_flame_scale = 0.7
+
+[node name="BodyShape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
+shape = SubResource("Shape_body")
+
+[node name="DriverAnchor" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, -0.24)
+
+[node name="WheelFL" type="VehicleWheel3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.14, 0.16, 0.42)
+use_as_traction = true
+use_as_steering = true
+wheel_roll_influence = 0.05
+wheel_radius = 0.12
+wheel_rest_length = 0.04
+wheel_friction_slip = 1.6
+suspension_travel = 0.06
+suspension_stiffness = 85.0
+suspension_max_force = 6000.0
+damping_compression = 1.6
+damping_relaxation = 1.8
+
+[node name="WheelFR" type="VehicleWheel3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.14, 0.16, 0.42)
+use_as_traction = true
+use_as_steering = true
+wheel_roll_influence = 0.05
+wheel_radius = 0.12
+wheel_rest_length = 0.04
+wheel_friction_slip = 1.6
+suspension_travel = 0.06
+suspension_stiffness = 85.0
+suspension_max_force = 6000.0
+damping_compression = 1.6
+damping_relaxation = 1.8
+
+[node name="WheelRL" type="VehicleWheel3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.14, 0.16, -0.42)
+use_as_traction = true
+wheel_roll_influence = 0.05
+wheel_radius = 0.12
+wheel_rest_length = 0.04
+wheel_friction_slip = 2.6
+suspension_travel = 0.06
+suspension_stiffness = 85.0
+suspension_max_force = 6000.0
+damping_compression = 1.6
+damping_relaxation = 1.8
+
+[node name="WheelRR" type="VehicleWheel3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.14, 0.16, -0.42)
+use_as_traction = true
+wheel_roll_influence = 0.05
+wheel_radius = 0.12
+wheel_rest_length = 0.04
+wheel_friction_slip = 2.6
+suspension_travel = 0.06
+suspension_stiffness = 85.0
+suspension_max_force = 6000.0
+damping_compression = 1.6
+damping_relaxation = 1.8
+
+[node name="Visuals" type="Node3D" parent="."]
+
+[node name="Bike" type="Node3D" parent="Visuals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[node name="SeatTube" type="MeshInstance3D" parent="Visuals/Bike"]
+transform = Transform3D(-0, 0, -1, 0.295306, 0.55, 0, 0.955403, -0.17, -0, 0, 0.605, -0.135)
+mesh = SubResource("tube")
+surface_material_override/0 = SubResource("frame")
+
+[node name="TopTube" type="MeshInstance3D" parent="Visuals/Bike"]
+transform = Transform3D(0, 0, -1, -0.99763, 0.04, 0, 0.0688021, 0.58, 0, 0, 0.88, 0.09)
+mesh = SubResource("tube")
+surface_material_override/0 = SubResource("frame")
+
+[node name="DownTube" type="MeshInstance3D" parent="Visuals/Bike"]
+transform = Transform3D(0, 0, -1, -0.829437, 0.33, 0, 0.5586, 0.49, 0, 0, 0.495, 0.195)
+mesh = SubResource("tube")
+surface_material_override/0 = SubResource("frame")
+
+[node name="HeadTube" type="MeshInstance3D" parent="Visuals/Bike"]
+transform = Transform3D(-0, 0, -1, 0.242536, 0.24, 0, 0.970143, -0.06, -0, 0, 0.78, 0.41)
+mesh = SubResource("tube")
+surface_material_override/0 = SubResource("frame")
+
+[node name="ChainStayL" type="MeshInstance3D" parent="Visuals/Bike"]
+transform = Transform3D(-0, 0.025, -0.99846, 1, 0, 0, 0, -0.45, -0.05547, 0.0375, 0.33, -0.275)
+mesh = SubResource("tube")
+surface_material_override/0 = SubResource("frame")
+
+[node name="SeatStayL" type="MeshInstance3D" parent="Visuals/Bike"]
+transform = Transform3D(0, 0.025, -0.999109, 0.50702, -0.51, -0.0363857, -0.861934, -0.3, -0.0214034, 0.0375, 0.585, -0.35)
+mesh = SubResource("tube")
+surface_material_override/0 = SubResource("frame")
+
+[node name="ChainStayR" type="MeshInstance3D" parent="Visuals/Bike"]
+transform = Transform3D(-0, -0.025, -0.99846, 1, 0, -0, 0, -0.45, 0.05547, -0.0375, 0.33, -0.275)
+mesh = SubResource("tube")
+surface_material_override/0 = SubResource("frame")
+
+[node name="SeatStayR" type="MeshInstance3D" parent="Visuals/Bike"]
+transform = Transform3D(0, -0.025, -0.999109, 0.50702, -0.51, 0.0363857, -0.861934, -0.3, 0.0214034, -0.0375, 0.585, -0.35)
+mesh = SubResource("tube")
+surface_material_override/0 = SubResource("frame")
+
+[node name="Saddle" type="MeshInstance3D" parent="Visuals/Bike"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.92, -0.24)
+mesh = SubResource("saddle_mesh")
+surface_material_override/0 = SubResource("saddle")
+
+[node name="WheelR" type="Node3D" parent="Visuals/Bike"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.33, -0.5)
+
+[node name="Tyre" type="MeshInstance3D" parent="Visuals/Bike/WheelR"]
+transform = Transform3D(6.12323e-17, 1, 0, -1, 6.12323e-17, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("tyre_mesh")
+surface_material_override/0 = SubResource("tyre")
+
+[node name="Spoke0" type="MeshInstance3D" parent="Visuals/Bike/WheelR"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("spoke")
+surface_material_override/0 = SubResource("chrome")
+
+[node name="Spoke1" type="MeshInstance3D" parent="Visuals/Bike/WheelR"]
+transform = Transform3D(1, 0, 0, 0, 0.707107, -0.707107, 0, 0.707107, 0.707107, 0, 0, 0)
+mesh = SubResource("spoke")
+surface_material_override/0 = SubResource("chrome")
+
+[node name="Spoke2" type="MeshInstance3D" parent="Visuals/Bike/WheelR"]
+transform = Transform3D(1, 0, 0, 0, 6.12323e-17, -1, 0, 1, 6.12323e-17, 0, 0, 0)
+mesh = SubResource("spoke")
+surface_material_override/0 = SubResource("chrome")
+
+[node name="Spoke3" type="MeshInstance3D" parent="Visuals/Bike/WheelR"]
+transform = Transform3D(1, 0, 0, 0, -0.707107, -0.707107, 0, 0.707107, -0.707107, 0, 0, 0)
+mesh = SubResource("spoke")
+surface_material_override/0 = SubResource("chrome")
+
+[node name="Fork" type="Node3D" parent="Visuals/Bike"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.33, 0.5)
+
+[node name="WheelF" type="Node3D" parent="Visuals/Bike/Fork"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[node name="Tyre" type="MeshInstance3D" parent="Visuals/Bike/Fork/WheelF"]
+transform = Transform3D(6.12323e-17, 1, 0, -1, 6.12323e-17, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("tyre_mesh")
+surface_material_override/0 = SubResource("tyre")
+
+[node name="Spoke0" type="MeshInstance3D" parent="Visuals/Bike/Fork/WheelF"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("spoke")
+surface_material_override/0 = SubResource("chrome")
+
+[node name="Spoke1" type="MeshInstance3D" parent="Visuals/Bike/Fork/WheelF"]
+transform = Transform3D(1, 0, 0, 0, 0.707107, -0.707107, 0, 0.707107, 0.707107, 0, 0, 0)
+mesh = SubResource("spoke")
+surface_material_override/0 = SubResource("chrome")
+
+[node name="Spoke2" type="MeshInstance3D" parent="Visuals/Bike/Fork/WheelF"]
+transform = Transform3D(1, 0, 0, 0, 6.12323e-17, -1, 0, 1, 6.12323e-17, 0, 0, 0)
+mesh = SubResource("spoke")
+surface_material_override/0 = SubResource("chrome")
+
+[node name="Spoke3" type="MeshInstance3D" parent="Visuals/Bike/Fork/WheelF"]
+transform = Transform3D(1, 0, 0, 0, -0.707107, -0.707107, 0, 0.707107, -0.707107, 0, 0, 0)
+mesh = SubResource("spoke")
+surface_material_override/0 = SubResource("chrome")
+
+[node name="BladeL" type="MeshInstance3D" parent="Visuals/Bike/Fork"]
+transform = Transform3D(-0, -0.04, -0.993355, 0.173785, 0.34, -0.113336, 0.984784, -0.06, 0.0200004, 0.02, 0.17, -0.03)
+mesh = SubResource("tube")
+surface_material_override/0 = SubResource("chrome")
+
+[node name="BladeR" type="MeshInstance3D" parent="Visuals/Bike/Fork"]
+transform = Transform3D(-0, 0.04, -0.993355, 0.173785, 0.34, 0.113336, 0.984784, -0.06, -0.0200004, -0.02, 0.17, -0.03)
+mesh = SubResource("tube")
+surface_material_override/0 = SubResource("chrome")
+
+[node name="Stem" type="MeshInstance3D" parent="Visuals/Bike/Fork"]
+transform = Transform3D(-0, 0, -1, 0.20601, 0.38, 0, 0.97855, -0.08, -0, 0, 0.53, -0.1)
+mesh = SubResource("tube")
+surface_material_override/0 = SubResource("chrome")
+
+[node name="Bar" type="MeshInstance3D" parent="Visuals/Bike/Fork"]
+transform = Transform3D(6.12323e-17, 0.52, 0, -1, 3.18408e-17, 0, 0, 0, 1, 0, 0.72, -0.14)
+mesh = SubResource("tube")
+surface_material_override/0 = SubResource("chrome")
+
+[node name="GripL" type="MeshInstance3D" parent="Visuals/Bike/Fork"]
+transform = Transform3D(6.12323e-17, 1, 0, -1, 6.12323e-17, 0, 0, 0, 1, 0.24, 0.72, -0.14)
+mesh = SubResource("grip_mesh")
+surface_material_override/0 = SubResource("saddle")
+
+[node name="GripR" type="MeshInstance3D" parent="Visuals/Bike/Fork"]
+transform = Transform3D(6.12323e-17, 1, 0, -1, 6.12323e-17, 0, 0, 0, 1, -0.24, 0.72, -0.14)
+mesh = SubResource("grip_mesh")
+surface_material_override/0 = SubResource("saddle")
+
+[node name="Basket" type="MeshInstance3D" parent="Visuals/Bike/Fork"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0.05)
+mesh = SubResource("basket_mesh")
+surface_material_override/0 = SubResource("basket")
+
+[node name="Crank" type="Node3D" parent="Visuals/Bike"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.33, -0.05)
+
+[node name="Ring" type="MeshInstance3D" parent="Visuals/Bike/Crank"]
+transform = Transform3D(6.12323e-17, 1, 0, -1, 6.12323e-17, 0, 0, 0, 1, 0.04, 0, 0)
+mesh = SubResource("chainring")
+surface_material_override/0 = SubResource("chrome")
+
+[node name="Arm" type="MeshInstance3D" parent="Visuals/Bike/Crank"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("crank_arm")
+surface_material_override/0 = SubResource("chrome")
+
+[node name="PedalL" type="Node3D" parent="Visuals/Bike/Crank"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.11, 0.17, 0)
+
+[node name="Pad" type="MeshInstance3D" parent="Visuals/Bike/Crank/PedalL"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("pedal")
+surface_material_override/0 = SubResource("saddle")
+
+[node name="PedalR" type="Node3D" parent="Visuals/Bike/Crank"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.11, -0.17, 0)
+
+[node name="Pad" type="MeshInstance3D" parent="Visuals/Bike/Crank/PedalR"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("pedal")
+surface_material_override/0 = SubResource("saddle")

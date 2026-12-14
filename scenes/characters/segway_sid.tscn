@@ -1,0 +1,17 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/characters/fred_driver.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/models/characters/fred/fred.glb" id="2"]
+
+[node name="Sid" type="Node3D"]
+script = ExtResource("1")
+boost_sound = "boost_gail"
+boost_pitch = 1.3
+nametag = "Segway Sid"
+body_color = Color(0.85, 0.55, 0.2, 1)
+accessory = "cap"
+accessory_color = Color(0.95, 0.85, 0.1, 1)
+pose_mode = "stand"
+can_kick = false
+
+[node name="Model" parent="." instance=ExtResource("2")]

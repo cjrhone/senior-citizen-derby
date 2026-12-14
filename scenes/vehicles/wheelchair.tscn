@@ -1,0 +1,299 @@
+[gd_scene load_steps=23 format=3]
+
+[ext_resource type="Script" path="res://scripts/vehicles/derby_vehicle.gd" id="1"]
+
+[sub_resource type="StandardMaterial3D" id="chrome"]
+albedo_color = Color(0.75, 0.77, 0.8, 1)
+metallic = 1.0
+roughness = 0.3
+
+[sub_resource type="StandardMaterial3D" id="seat"]
+albedo_color = Color(0.12, 0.2, 0.45, 1)
+roughness = 0.9
+
+[sub_resource type="StandardMaterial3D" id="tyre"]
+albedo_color = Color(0.08, 0.08, 0.08, 1)
+roughness = 0.9
+
+[sub_resource type="StandardMaterial3D" id="jet"]
+albedo_color = Color(0.55, 0.57, 0.6, 1)
+metallic = 0.8
+roughness = 0.4
+
+[sub_resource type="StandardMaterial3D" id="nozzle"]
+albedo_color = Color(0.2, 0.2, 0.22, 1)
+metallic = 0.6
+roughness = 0.5
+
+[sub_resource type="StandardMaterial3D" id="glow"]
+albedo_color = Color(1, 0.45, 0.1, 1)
+emission_enabled = true
+emission = Color(1, 0.4, 0.05, 1)
+emission_energy_multiplier = 2.0
+
+[sub_resource type="StandardMaterial3D" id="can"]
+albedo_color = Color(0.85, 0.1, 0.1, 1)
+roughness = 0.6
+
+[sub_resource type="TorusMesh" id="big_wheel"]
+inner_radius = 0.26
+outer_radius = 0.31
+rings = 24
+ring_segments = 8
+
+[sub_resource type="CylinderMesh" id="spoke"]
+top_radius = 0.012
+bottom_radius = 0.012
+height = 0.54
+radial_segments = 6
+
+[sub_resource type="CylinderMesh" id="caster"]
+top_radius = 0.08
+bottom_radius = 0.08
+height = 0.04
+radial_segments = 12
+
+[sub_resource type="BoxMesh" id="seat_box"]
+size = Vector3(0.5, 0.07, 0.46)
+
+[sub_resource type="BoxMesh" id="back_box"]
+size = Vector3(0.5, 0.48, 0.05)
+
+[sub_resource type="CylinderMesh" id="tube"]
+top_radius = 0.016
+bottom_radius = 0.016
+height = 1.0
+radial_segments = 8
+
+[sub_resource type="BoxMesh" id="foot_plate"]
+size = Vector3(0.36, 0.02, 0.14)
+
+[sub_resource type="CylinderMesh" id="jet_body"]
+top_radius = 0.11
+bottom_radius = 0.13
+height = 0.6
+radial_segments = 16
+
+[sub_resource type="CylinderMesh" id="jet_nozzle"]
+top_radius = 0.13
+bottom_radius = 0.17
+height = 0.12
+radial_segments = 16
+
+[sub_resource type="CylinderMesh" id="jet_glow"]
+top_radius = 0.12
+bottom_radius = 0.12
+height = 0.02
+radial_segments = 16
+
+[sub_resource type="CylinderMesh" id="soup"]
+top_radius = 0.04
+bottom_radius = 0.04
+height = 0.1
+radial_segments = 10
+
+[sub_resource type="BoxShape3D" id="Shape_seat"]
+size = Vector3(0.6, 0.35, 0.7)
+
+[sub_resource type="BoxShape3D" id="Shape_back"]
+size = Vector3(0.5, 0.5, 0.12)
+
+[sub_resource type="PhysicsMaterial" id="PM"]
+friction = 0.15
+bounce = 0.15
+
+[node name="Wheelchair" type="VehicleBody3D"]
+collision_layer = 2
+collision_mask = 15
+mass = 70.0
+physics_material_override = SubResource("PM")
+center_of_mass_mode = 1
+center_of_mass = Vector3(0, 0.1, 0.0)
+script = ExtResource("1")
+can_hop = false
+nitro_force_mult = 3.0
+nitro_top_speed_mult = 1.9
+nitro_burn = 26.0
+nitro_flame_points = PackedVector3Array(0, 0.3, -0.58)
+nitro_flame_scale = 2.2
+
+[node name="SeatShape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.33, 0)
+shape = SubResource("Shape_seat")
+
+[node name="BackShape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, -0.3)
+shape = SubResource("Shape_back")
+
+[node name="Visuals" type="Node3D" parent="."]
+
+[node name="BigWheelL" type="MeshInstance3D" parent="Visuals"]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0.31, 0.31, -0.08)
+mesh = SubResource("big_wheel")
+surface_material_override/0 = SubResource("tyre")
+
+[node name="SpokeL1" type="MeshInstance3D" parent="Visuals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.31, 0.31, -0.08)
+mesh = SubResource("spoke")
+surface_material_override/0 = SubResource("chrome")
+
+[node name="SpokeL2" type="MeshInstance3D" parent="Visuals"]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0.31, 0.31, -0.08)
+mesh = SubResource("spoke")
+surface_material_override/0 = SubResource("chrome")
+
+[node name="CasterL" type="MeshInstance3D" parent="Visuals"]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0.248, 0.08, 0.36)
+mesh = SubResource("caster")
+surface_material_override/0 = SubResource("tyre")
+
+[node name="RailL" type="MeshInstance3D" parent="Visuals"]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 0.5, 0, 0.2635, 0.52, 0.02)
+mesh = SubResource("tube")
+surface_material_override/0 = SubResource("chrome")
+
+[node name="PostL" type="MeshInstance3D" parent="Visuals"]
+transform = Transform3D(1, 0, 0, 0, 0.7, 0, 0, 0, 1, 0.2635, 0.6, -0.27)
+mesh = SubResource("tube")
+surface_material_override/0 = SubResource("chrome")
+
+[node name="LegL" type="MeshInstance3D" parent="Visuals"]
+transform = Transform3D(1, 0, 0, 0, 0.351033, 0.479426, 0, -0.19177, 0.877583, 0.186, 0.28, 0.3)
+mesh = SubResource("tube")
+surface_material_override/0 = SubResource("chrome")
+
+[node name="BigWheelR" type="MeshInstance3D" parent="Visuals"]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.31, 0.31, -0.08)
+mesh = SubResource("big_wheel")
+surface_material_override/0 = SubResource("tyre")
+
+[node name="SpokeR1" type="MeshInstance3D" parent="Visuals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.31, 0.31, -0.08)
+mesh = SubResource("spoke")
+surface_material_override/0 = SubResource("chrome")
+
+[node name="SpokeR2" type="MeshInstance3D" parent="Visuals"]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, -0.31, 0.31, -0.08)
+mesh = SubResource("spoke")
+surface_material_override/0 = SubResource("chrome")
+
+[node name="CasterR" type="MeshInstance3D" parent="Visuals"]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.248, 0.08, 0.36)
+mesh = SubResource("caster")
+surface_material_override/0 = SubResource("tyre")
+
+[node name="RailR" type="MeshInstance3D" parent="Visuals"]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 0.5, 0, -0.2635, 0.52, 0.02)
+mesh = SubResource("tube")
+surface_material_override/0 = SubResource("chrome")
+
+[node name="PostR" type="MeshInstance3D" parent="Visuals"]
+transform = Transform3D(1, 0, 0, 0, 0.7, 0, 0, 0, 1, -0.2635, 0.6, -0.27)
+mesh = SubResource("tube")
+surface_material_override/0 = SubResource("chrome")
+
+[node name="LegR" type="MeshInstance3D" parent="Visuals"]
+transform = Transform3D(1, 0, 0, 0, 0.351033, 0.479426, 0, -0.19177, 0.877583, -0.186, 0.28, 0.3)
+mesh = SubResource("tube")
+surface_material_override/0 = SubResource("chrome")
+
+[node name="Seat" type="MeshInstance3D" parent="Visuals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+mesh = SubResource("seat_box")
+surface_material_override/0 = SubResource("seat")
+
+[node name="Back" type="MeshInstance3D" parent="Visuals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.78, -0.27)
+mesh = SubResource("back_box")
+surface_material_override/0 = SubResource("seat")
+
+[node name="FootPlate" type="MeshInstance3D" parent="Visuals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.12, 0.42)
+mesh = SubResource("foot_plate")
+surface_material_override/0 = SubResource("chrome")
+
+[node name="JetBody" type="MeshInstance3D" parent="Visuals"]
+transform = Transform3D(1, 0, 0, 0, 0.968912, 0.247404, 0, -0.247404, 0.968912, 0, 0.68, -0.43)
+mesh = SubResource("jet_body")
+surface_material_override/0 = SubResource("jet")
+
+[node name="JetNozzle" type="MeshInstance3D" parent="Visuals"]
+transform = Transform3D(1, 0, 0, 0, 0.968912, 0.247404, 0, -0.247404, 0.968912, 0, 0.38, -0.51)
+mesh = SubResource("jet_nozzle")
+surface_material_override/0 = SubResource("nozzle")
+
+[node name="JetGlow" type="MeshInstance3D" parent="Visuals"]
+transform = Transform3D(1, 0, 0, 0, 0.968912, 0.247404, 0, -0.247404, 0.968912, 0, 0.315, -0.53)
+mesh = SubResource("jet_glow")
+surface_material_override/0 = SubResource("glow")
+
+[node name="SoupCan1" type="MeshInstance3D" parent="Visuals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.12, 0.08, 0.42)
+mesh = SubResource("soup")
+surface_material_override/0 = SubResource("can")
+
+[node name="SoupCan2" type="MeshInstance3D" parent="Visuals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.1, 0.08, 0.44)
+mesh = SubResource("soup")
+surface_material_override/0 = SubResource("can")
+
+[node name="DriverAnchor" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.24, -0.02)
+
+
+[node name="WheelFL" type="VehicleWheel3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.24, 0.15, 0.36)
+use_as_traction = true
+use_as_steering = true
+wheel_roll_influence = 0.05
+wheel_radius = 0.11
+wheel_rest_length = 0.04
+wheel_friction_slip = 1.6
+suspension_travel = 0.06
+suspension_stiffness = 85.0
+suspension_max_force = 6000.0
+damping_compression = 1.6
+damping_relaxation = 1.8
+
+
+[node name="WheelFR" type="VehicleWheel3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.24, 0.15, 0.36)
+use_as_traction = true
+use_as_steering = true
+wheel_roll_influence = 0.05
+wheel_radius = 0.11
+wheel_rest_length = 0.04
+wheel_friction_slip = 1.6
+suspension_travel = 0.06
+suspension_stiffness = 85.0
+suspension_max_force = 6000.0
+damping_compression = 1.6
+damping_relaxation = 1.8
+
+
+[node name="WheelRL" type="VehicleWheel3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.24, 0.15, -0.36)
+use_as_traction = true
+wheel_roll_influence = 0.05
+wheel_radius = 0.11
+wheel_rest_length = 0.04
+wheel_friction_slip = 2.6
+suspension_travel = 0.06
+suspension_stiffness = 85.0
+suspension_max_force = 6000.0
+damping_compression = 1.6
+damping_relaxation = 1.8
+
+
+[node name="WheelRR" type="VehicleWheel3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.24, 0.15, -0.36)
+use_as_traction = true
+wheel_roll_influence = 0.05
+wheel_radius = 0.11
+wheel_rest_length = 0.04
+wheel_friction_slip = 2.6
+suspension_travel = 0.06
+suspension_stiffness = 85.0
+suspension_max_force = 6000.0
+damping_compression = 1.6
+damping_relaxation = 1.8

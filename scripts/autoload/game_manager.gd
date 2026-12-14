@@ -1,0 +1,277 @@
+extends Node
+## Global game state. Registered as the "GameManager" autoload.
+## Keep this small: pausing, shared constants, and anything that must
+## survive scene changes (selected character, settings, etc.).
+
+## Physics layer bits. Names match Project Settings > Layer Names > 3D Physics.
+const LAYER_WORLD := 1 << 0
+const LAYER_VEHICLES := 1 << 1
+const LAYER_RIDERS := 1 << 2
+const LAYER_PROPS := 1 << 3
+const LAYER_TRIGGERS := 1 << 4
+
+signal pause_changed(paused: bool)
+
+const TITLE_SCENE := "res://scenes/ui/title.tscn"
+const SELECT_SCENE := "res://scenes/ui/character_select.tscn"
+const RACE_SCENE := "res://scenes/race/race.tscn"
+const SLOW_RACE_SCENE := "res://scenes/race/slow_race.tscn"
+
+## Picked on the title screen's mode menu: "race" or "slow".
+var mode := "race"
+
+## Everyone you can pick on the character select screen. "node" is the
+## racer's node name in race.tscn. Portraits are optional: racers without
+## one get a snapshot of their 3D preview instead.
+const ROSTER := [
+	{
+		"id": "fred", "name": "Fred", "node": "Player",
+		"tagline": "Tinfoil hat. Shopping cart. Zero patience.",
+		"vehicle": "res://scenes/vehicles/shopping_cart.tscn",
+		"driver": "res://scenes/characters/fred.tscn",
+		"ride": "Shopping cart",
+		"perk": "Hop on and coast (Space)",
+		"stats": {"Speed": 0.6, "Nitro": 0.6, "Handling": 0.8, "Brawling": 0.7},
+		"portrait": "res://assets/ui/portraits/fred_portrait.png",
+		"victory": "res://assets/ui/portraits/fred_victory.png",
+		"lose_line": "OUT-FREDDED!",
+	},
+	{
+		"id": "gail", "name": "Gail", "node": "Gail",
+		"tagline": "Jet-powered wheelchair. Hold on to your soup.",
+		"vehicle": "res://scenes/vehicles/wheelchair.tscn",
+		"driver": "res://scenes/characters/gail.tscn",
+		"ride": "Jet wheelchair",
+		"perk": "Monster jet nitro, lobs soup cans",
+		"stats": {"Speed": 0.6, "Nitro": 1.0, "Handling": 0.7, "Brawling": 0.5},
+		"lose_line": "GROUNDED!",
+	},
+	{
+		"id": "gary", "name": "Gurney Gary", "node": "Gary",
+		"tagline": "Escaped the ward. Took the bed with him.",
+		"vehicle": "res://scenes/vehicles/stretcher.tscn",
+		"driver": "res://scenes/characters/gary.tscn",
+		"ride": "Runaway stretcher",
+		"perk": "Full body cast, jousts with his IV pole",
+		"stats": {"Speed": 0.6, "Nitro": 0.6, "Handling": 0.5, "Brawling": 0.9},
+		"lose_line": "BACK TO BED!",
+	},
+	{
+		"id": "stan", "name": "Scooter Stan", "node": "Stan",
+		"tagline": "Four mph of pure menace. Basket included.",
+		"vehicle": "res://scenes/vehicles/mobility_scooter.tscn",
+		"driver": "res://scenes/characters/stan.tscn",
+		"ride": "Mobility scooter",
+		"perk": "Rock-steady handling",
+		"stats": {"Speed": 0.6, "Nitro": 0.5, "Handling": 0.9, "Brawling": 0.7},
+		"lose_line": "BATTERY FLAT!",
+	},
+	{
+		"id": "wilma", "name": "Walker Wilma", "node": "Wilma",
+		"tagline": "Never misses her daily steps. Or your face.",
+		"vehicle": "res://scenes/vehicles/walker.tscn",
+		"driver": "res://scenes/characters/walker_wilma.tscn",
+		"ride": "Zimmer frame (on foot!)",
+		"perk": "Shuffle-step lunges, slams her walker down on rivals",
+		"lose_line": "SHE'S FALLEN AND CAN'T GET UP!",
+	},
+	{
+		"id": "golf", "name": "Carl & Mavis", "node": "GolfCart",
+		"tagline": "Fifty years married. Still fighting over the clubs.",
+		"vehicle": "res://scenes/vehicles/golf_cart.tscn",
+		"driver": "res://scenes/characters/golf_carl.tscn",
+		"ride": "Tiny two-seat golf cart",
+		"perk": "Carl drives, Mavis swings a golf club",
+		"lose_line": "OUT OF BOUNDS!",
+	},
+	{
+		"id": "sid", "name": "Segway Sid", "node": "Sid",
+		"tagline": "Leads the mall tour. Leans into every corner.",
+		"vehicle": "res://scenes/vehicles/segway.tscn",
+		"driver": "res://scenes/characters/segway_sid.tscn",
+		"ride": "Segway",
+		"perk": "Lean steering, but one good hit and he's over",
+		"lose_line": "TOUR CANCELLED!",
+	},
+	{
+		"id": "clyde", "name": "Crutches Clyde", "node": "Clyde",
+		"tagline": "Broke his leg skydiving. Still not slowing down.",
+		"vehicle": "res://scenes/vehicles/crutches.tscn",
+		"driver": "res://scenes/characters/crutches_clyde.tscn",
+		"ride": "Crutches",
+		"perk": "Vaults along on crutches and is very hard to break",
+		"lose_line": "BENCHED!",
+	},
+	{
+		"id": "elaine", "name": "Elliptical Elaine", "node": "Elaine",
+		"tagline": "Never skipped leg day. Never skipped any day.",
+		"vehicle": "res://scenes/vehicles/elliptical.tscn",
+		"driver": "res://scenes/characters/elliptical_elaine.tscn",
+		"ride": "Elliptical",
+		"perk": "Kicks only, but every kick sends a ride skidding",
+		"lose_line": "CARDIO FAIL!",
+	},
+	{
+		"id": "merle", "name": "Mower Merle", "node": "Merle",
+		"tagline": "Get off his lawn. Get off ANY lawn.",
+		"vehicle": "res://scenes/vehicles/mower.tscn",
+		"driver": "res://scenes/characters/mower_merle.tscn",
+		"ride": "Ride-on mower",
+		"perk": "Heavy tank with a leg-chewing blade, no fists",
+		"lose_line": "MOWED DOWN!",
+	},
+	{
+		"id": "cyril", "name": "Cyclin' Cyril", "node": "Cyril",
+		"tagline": "Forty years of club rides. Still wears the lycra.",
+		"vehicle": "res://scenes/vehicles/bicycle.tscn",
+		"driver": "res://scenes/characters/bike_cyril.tscn",
+		"ride": "Bicycle",
+		"perk": "Fastest on the grid, but a big crash sends him over the bars",
+		"lose_line": "PUNCTURED!",
+	},
+]
+
+## Who the player picked on the character select screen (a ROSTER id).
+var selected_character := "fred"
+## Snapshots of the 3D previews, by character id (see character_select.gd).
+var preview_portraits := {}
+
+
+## Start the game fullscreen (F11 or Alt+Enter toggles).
+@export var start_fullscreen := true
+
+# --- Player settings (pause menu), saved to user://settings.cfg ---------------
+signal settings_changed
+
+const SETTINGS_PATH := "user://settings.cfg"
+## Killcam (slow-mo limb cam) levels: name, chance per limb, seconds between.
+const KILLCAM_LEVELS := [
+	{"name": "Off", "chance": 0.0, "cooldown": 0.0},
+	{"name": "Rare", "chance": 0.25, "cooldown": 20.0},
+	{"name": "Sometimes", "chance": 0.5, "cooldown": 10.0},
+	{"name": "Always", "chance": 1.0, "cooldown": 0.0},
+]
+const SETTING_DEFAULTS := {
+	"cam_distance": 1.0, # x the chase view's distance behind
+	"cam_height": 1.0, # x its height
+	"cam_fov": 70.0,
+	"cam_shake": 1.0, # x screen shake
+	"killcam": 2, # KILLCAM_LEVELS index: Sometimes
+	"wipeout_slowmo": true, # slow-mo when you get knocked off
+}
+var settings := SETTING_DEFAULTS.duplicate()
+
+
+func setting(key: String) -> Variant:
+	return settings.get(key, SETTING_DEFAULTS.get(key))
+
+
+func set_setting(key: String, value: Variant) -> void:
+	settings[key] = value
+	settings_changed.emit()
+	save_settings()
+
+
+func reset_settings() -> void:
+	settings = SETTING_DEFAULTS.duplicate()
+	settings_changed.emit()
+	save_settings()
+
+
+func save_settings() -> void:
+	var cfg := ConfigFile.new()
+	for k in settings:
+		cfg.set_value("game", k, settings[k])
+	cfg.save(SETTINGS_PATH)
+
+
+func load_settings() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load(SETTINGS_PATH) != OK:
+		return
+	for k in SETTING_DEFAULTS:
+		settings[k] = cfg.get_value("game", k, SETTING_DEFAULTS[k])
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	load_settings()
+	_add_item_action()
+	if start_fullscreen and not OS.has_feature("editor_hint") and DisplayServer.get_name() != "headless":
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+
+
+## "use_item" (Q / Right Ctrl / gamepad X), added here so the input map in
+## project.godot doesn't have to be touched. Rebind in the Input Map if you
+## add it there yourself.
+func _add_item_action() -> void:
+	if InputMap.has_action("use_item"):
+		return
+	InputMap.add_action("use_item", 0.2)
+	for key in [KEY_Q, KEY_CTRL]:
+		var ev := InputEventKey.new()
+		ev.physical_keycode = key
+		InputMap.action_add_event("use_item", ev)
+	var pad := InputEventJoypadButton.new()
+	pad.button_index = JOY_BUTTON_X
+	InputMap.action_add_event("use_item", pad)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		var k := event as InputEventKey
+		if k.keycode == KEY_F11 or (k.keycode == KEY_ENTER and k.alt_pressed):
+			toggle_fullscreen()
+			return
+	# Pausing only makes sense mid-race (not on the menus or the title demo).
+	var race := get_tree().get_first_node_in_group("race_manager")
+	if race == null or race.get("demo"):
+		return
+	if get_tree().paused and event is InputEventKey and event.pressed and (event as InputEventKey).keycode == KEY_Q:
+		go_to(TITLE_SCENE)
+	elif event.is_action_pressed("pause"):
+		if race.player_finished():
+			go_to(SELECT_SCENE)
+		else:
+			set_paused(not get_tree().paused)
+
+
+func set_paused(value: bool) -> void:
+	get_tree().paused = value
+	pause_changed.emit(value)
+
+
+func toggle_fullscreen() -> void:
+	if DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+	else:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+
+
+## Change scene, undoing any pause or slow-mo left over from the last one.
+func go_to(scene_path: String) -> void:
+	Engine.time_scale = 1.0
+	if get_tree().paused:
+		set_paused(false)
+	get_tree().change_scene_to_file(scene_path)
+
+
+## The race scene for the current mode.
+func race_scene() -> String:
+	return SLOW_RACE_SCENE if mode == "slow" else RACE_SCENE
+
+
+func character(id: String = selected_character) -> Dictionary:
+	for c in ROSTER:
+		if c["id"] == id:
+			return c
+	return ROSTER[0]
+
+
+## Portrait for the HUD: the character's own art, else the preview snapshot.
+func portrait_for(id: String, victory := false) -> Texture2D:
+	var c := character(id)
+	var key := "victory" if victory and c.has("victory") else "portrait"
+	if c.has(key) and ResourceLoader.exists(c[key]):
+		return load(c[key])
+	return preview_portraits.get(id)

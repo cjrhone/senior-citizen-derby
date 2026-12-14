@@ -1,0 +1,272 @@
+[gd_scene load_steps=22 format=3]
+
+[ext_resource type="Script" path="res://scripts/vehicles/golf_cart.gd" id="1"]
+
+[ext_resource type="PackedScene" path="res://scenes/characters/golf_mavis.tscn" id="2"]
+
+[sub_resource type="StandardMaterial3D" id="body"]
+albedo_color = Color(0.95, 0.95, 0.9, 1)
+roughness = 0.4
+[sub_resource type="StandardMaterial3D" id="trim"]
+albedo_color = Color(0.12, 0.42, 0.22, 1)
+roughness = 0.6
+[sub_resource type="StandardMaterial3D" id="seat"]
+albedo_color = Color(0.55, 0.12, 0.1, 1)
+roughness = 0.8
+[sub_resource type="StandardMaterial3D" id="chrome"]
+albedo_color = Color(0.75, 0.77, 0.8, 1)
+metallic = 1.0
+roughness = 0.3
+[sub_resource type="StandardMaterial3D" id="tyre"]
+albedo_color = Color(0.08, 0.08, 0.08, 1)
+roughness = 0.9
+[sub_resource type="StandardMaterial3D" id="bag"]
+albedo_color = Color(0.2, 0.25, 0.55, 1)
+roughness = 0.7
+[sub_resource type="StandardMaterial3D" id="lamp"]
+albedo_color = Color(1, 0.95, 0.7, 1)
+emission_enabled = true
+emission = Color(1, 0.9, 0.6, 1)
+emission_energy_multiplier = 1.5
+[sub_resource type="BoxMesh" id="tub"]
+size = Vector3(0.88, 0.26, 1.24)
+
+[sub_resource type="BoxMesh" id="cowl"]
+size = Vector3(0.86, 0.28, 0.32)
+
+[sub_resource type="BoxMesh" id="bench"]
+size = Vector3(0.84, 0.1, 0.42)
+
+[sub_resource type="BoxMesh" id="back"]
+size = Vector3(0.84, 0.36, 0.08)
+
+[sub_resource type="BoxMesh" id="roof"]
+size = Vector3(0.96, 0.05, 1.2)
+
+[sub_resource type="CylinderMesh" id="tube"]
+top_radius = 0.02
+bottom_radius = 0.02
+height = 1.0
+radial_segments = 8
+
+[sub_resource type="CylinderMesh" id="wheel"]
+top_radius = 0.12
+bottom_radius = 0.12
+height = 0.1
+radial_segments = 14
+
+[sub_resource type="TorusMesh" id="steer"]
+inner_radius = 0.1
+outer_radius = 0.125
+rings = 16
+ring_segments = 6
+
+[sub_resource type="CylinderMesh" id="bag_mesh"]
+top_radius = 0.1
+bottom_radius = 0.1
+height = 0.6
+radial_segments = 12
+
+[sub_resource type="BoxMesh" id="club_head"]
+size = Vector3(0.06, 0.05, 0.1)
+
+[sub_resource type="CylinderMesh" id="lamp_disc"]
+top_radius = 0.05
+bottom_radius = 0.05
+height = 0.02
+radial_segments = 12
+
+[sub_resource type="BoxShape3D" id="Shape_body"]
+size = Vector3(0.9, 0.45, 1.26)
+
+[sub_resource type="PhysicsMaterial" id="PM"]
+friction = 0.15
+bounce = 0.15
+
+[node name="GolfCart" type="VehicleBody3D"]
+collision_layer = 2
+collision_mask = 15
+mass = 70.0
+physics_material_override = SubResource("PM")
+center_of_mass_mode = 1
+center_of_mass = Vector3(0, 0.08, 0)
+script = ExtResource("1")
+can_hop = false
+passenger_scene = ExtResource("2")
+nitro_flame_points = PackedVector3Array(0.25, 0.22, -0.66, -0.25, 0.22, -0.66)
+
+[node name="BodyShape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.38, 0)
+shape = SubResource("Shape_body")
+
+[node name="DriverAnchor" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.21, -0.3, -0.1)
+
+[node name="PassengerAnchor" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.21, -0.3, -0.1)
+
+[node name="WheelFL" type="VehicleWheel3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.38, 0.16, 0.42)
+use_as_traction = true
+use_as_steering = true
+wheel_roll_influence = 0.05
+wheel_radius = 0.12
+wheel_rest_length = 0.04
+wheel_friction_slip = 1.6
+suspension_travel = 0.06
+suspension_stiffness = 85.0
+suspension_max_force = 6000.0
+damping_compression = 1.6
+damping_relaxation = 1.8
+
+[node name="WheelFR" type="VehicleWheel3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.38, 0.16, 0.42)
+use_as_traction = true
+use_as_steering = true
+wheel_roll_influence = 0.05
+wheel_radius = 0.12
+wheel_rest_length = 0.04
+wheel_friction_slip = 1.6
+suspension_travel = 0.06
+suspension_stiffness = 85.0
+suspension_max_force = 6000.0
+damping_compression = 1.6
+damping_relaxation = 1.8
+
+[node name="WheelRL" type="VehicleWheel3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.38, 0.16, -0.42)
+use_as_traction = true
+wheel_roll_influence = 0.05
+wheel_radius = 0.12
+wheel_rest_length = 0.04
+wheel_friction_slip = 2.6
+suspension_travel = 0.06
+suspension_stiffness = 85.0
+suspension_max_force = 6000.0
+damping_compression = 1.6
+damping_relaxation = 1.8
+
+[node name="WheelRR" type="VehicleWheel3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.38, 0.16, -0.42)
+use_as_traction = true
+wheel_roll_influence = 0.05
+wheel_radius = 0.12
+wheel_rest_length = 0.04
+wheel_friction_slip = 2.6
+suspension_travel = 0.06
+suspension_stiffness = 85.0
+suspension_max_force = 6000.0
+damping_compression = 1.6
+damping_relaxation = 1.8
+
+[node name="Visuals" type="Node3D" parent="."]
+
+[node name="Tub" type="MeshInstance3D" parent="Visuals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
+mesh = SubResource("tub")
+surface_material_override/0 = SubResource("body")
+
+[node name="Cowl" type="MeshInstance3D" parent="Visuals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0.46)
+mesh = SubResource("cowl")
+surface_material_override/0 = SubResource("body")
+
+[node name="Stripe" type="MeshInstance3D" parent="Visuals"]
+transform = Transform3D(1.01, 0, 0, 0, 0.25, 0, 0, 0, 1.01, 0, 0.3, 0)
+mesh = SubResource("tub")
+surface_material_override/0 = SubResource("trim")
+
+[node name="Bench" type="MeshInstance3D" parent="Visuals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.48, -0.12)
+mesh = SubResource("bench")
+surface_material_override/0 = SubResource("seat")
+
+[node name="Back" type="MeshInstance3D" parent="Visuals"]
+transform = Transform3D(1, 0, 0, 0, 0.992809, 0.119712, 0, -0.119712, 0.992809, 0, 0.7, -0.34)
+mesh = SubResource("back")
+surface_material_override/0 = SubResource("seat")
+
+[node name="Roof" type="MeshInstance3D" parent="Visuals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.62, 0.02)
+mesh = SubResource("roof")
+surface_material_override/0 = SubResource("trim")
+
+[node name="PostFL" type="MeshInstance3D" parent="Visuals"]
+transform = Transform3D(-0, 0, -1, 0.128915, 1, 0, 0.991656, -0.13, -0, 0.42, 1.1, 0.485)
+mesh = SubResource("tube")
+surface_material_override/0 = SubResource("chrome")
+
+[node name="PostBL" type="MeshInstance3D" parent="Visuals"]
+transform = Transform3D(0, 0, -1, -0.0363396, 1.1, 0, 0.999339, 0.04, 0, 0.42, 1.05, -0.4)
+mesh = SubResource("tube")
+surface_material_override/0 = SubResource("chrome")
+
+[node name="LampL" type="MeshInstance3D" parent="Visuals"]
+transform = Transform3D(1, 0, 0, 0, 6.12323e-17, -1, 0, 1, 6.12323e-17, 0.294, 0.5, 0.63)
+mesh = SubResource("lamp_disc")
+surface_material_override/0 = SubResource("lamp")
+
+[node name="WheelLF" type="MeshInstance3D" parent="Visuals"]
+transform = Transform3D(6.12323e-17, 1, 0, -1, 6.12323e-17, 0, 0, 0, 1, 0.3864, 0.12, 0.42)
+mesh = SubResource("wheel")
+surface_material_override/0 = SubResource("tyre")
+
+[node name="WheelLB" type="MeshInstance3D" parent="Visuals"]
+transform = Transform3D(6.12323e-17, 1, 0, -1, 6.12323e-17, 0, 0, 0, 1, 0.3864, 0.12, -0.42)
+mesh = SubResource("wheel")
+surface_material_override/0 = SubResource("tyre")
+
+[node name="PostFR" type="MeshInstance3D" parent="Visuals"]
+transform = Transform3D(-0, 0, -1, 0.128915, 1, 0, 0.991656, -0.13, -0, -0.42, 1.1, 0.485)
+mesh = SubResource("tube")
+surface_material_override/0 = SubResource("chrome")
+
+[node name="PostBR" type="MeshInstance3D" parent="Visuals"]
+transform = Transform3D(0, 0, -1, -0.0363396, 1.1, 0, 0.999339, 0.04, 0, -0.42, 1.05, -0.4)
+mesh = SubResource("tube")
+surface_material_override/0 = SubResource("chrome")
+
+[node name="LampR" type="MeshInstance3D" parent="Visuals"]
+transform = Transform3D(1, 0, 0, 0, 6.12323e-17, -1, 0, 1, 6.12323e-17, -0.294, 0.5, 0.63)
+mesh = SubResource("lamp_disc")
+surface_material_override/0 = SubResource("lamp")
+
+[node name="WheelRF" type="MeshInstance3D" parent="Visuals"]
+transform = Transform3D(6.12323e-17, 1, 0, -1, 6.12323e-17, 0, 0, 0, 1, -0.3864, 0.12, 0.42)
+mesh = SubResource("wheel")
+surface_material_override/0 = SubResource("tyre")
+
+[node name="WheelRB" type="MeshInstance3D" parent="Visuals"]
+transform = Transform3D(6.12323e-17, 1, 0, -1, 6.12323e-17, 0, 0, 0, 1, -0.3864, 0.12, -0.42)
+mesh = SubResource("wheel")
+surface_material_override/0 = SubResource("tyre")
+
+[node name="Column" type="MeshInstance3D" parent="Visuals"]
+transform = Transform3D(-0, 0, -1, 0.518302, 0.33, 0, 0.855198, -0.2, -0, 0.21, 0.715, 0.4)
+mesh = SubResource("tube")
+surface_material_override/0 = SubResource("chrome")
+
+[node name="SteeringWheel" type="MeshInstance3D" parent="Visuals"]
+transform = Transform3D(1, 0, 0, 0, 0.540302, 0.841471, 0, -0.841471, 0.540302, 0.21, 0.89, 0.29)
+mesh = SubResource("steer")
+surface_material_override/0 = SubResource("tyre")
+
+[node name="GolfBag" type="MeshInstance3D" parent="Visuals"]
+transform = Transform3D(1, 0, 0, 0, 0.939373, 0.342898, 0, -0.342898, 0.939373, 0.22, 0.62, -0.56)
+mesh = SubResource("bag_mesh")
+surface_material_override/0 = SubResource("bag")
+
+[node name="Club0" type="MeshInstance3D" parent="Visuals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.17, 0.98, -0.68)
+mesh = SubResource("club_head")
+surface_material_override/0 = SubResource("chrome")
+
+[node name="Club1" type="MeshInstance3D" parent="Visuals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.22, 0.98, -0.68)
+mesh = SubResource("club_head")
+surface_material_override/0 = SubResource("chrome")
+
+[node name="Club2" type="MeshInstance3D" parent="Visuals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.27, 0.98, -0.68)
+mesh = SubResource("club_head")
+surface_material_override/0 = SubResource("chrome")

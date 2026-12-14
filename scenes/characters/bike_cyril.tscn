@@ -1,0 +1,22 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/characters/fred_driver.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/models/characters/fred/fred.glb" id="2"]
+
+[node name="Cyril" type="Node3D"]
+script = ExtResource("1")
+boost_sound = "boost_gail"
+boost_pitch = 1.4
+nametag = "Cyclin' Cyril"
+body_color = Color(0.15, 0.45, 0.9, 1)
+accessory = "cap"
+accessory_color = Color(0.95, 0.95, 0.95, 1)
+pose_mode = "sit"
+sit_hands = "handlebars"
+seat_lean = 0.4
+seat_thigh = 0.9
+seat_knee = 1.05
+pedal_legs = true
+can_kick = false
+
+[node name="Model" parent="." instance=ExtResource("2")]

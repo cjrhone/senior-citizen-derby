@@ -1,0 +1,15 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/characters/fred_driver.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/models/characters/fred/fred.glb" id="2"]
+[ext_resource type="PackedScene" path="res://assets/models/characters/fred/fred_hat.glb" id="3"]
+
+[node name="FredDoppelganger" type="Node3D"]
+script = ExtResource("1")
+boost_sound = "boost_doppel"
+boost_pitch = 0.92
+hat_scene = ExtResource("3")
+tint = Color(0.35, 0.05, 0.45, 0.28)
+nametag = "Doppel-Fred"
+
+[node name="Model" parent="." instance=ExtResource("2")]

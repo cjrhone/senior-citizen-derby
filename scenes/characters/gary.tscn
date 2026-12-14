@@ -1,0 +1,17 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/characters/fred_driver.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/models/characters/fred/fred.glb" id="2"]
+
+[node name="Gary" type="Node3D"]
+script = ExtResource("1")
+boost_sound = "boost_gary"
+nametag = "Gurney Gary"
+body_color = Color(0.3, 0.5, 0.72, 1)
+accessory = "bandage"
+body_cast = true
+iv_lance = true
+accessory_color = Color(0.96, 0.96, 0.94, 1)
+pose_mode = "recline"
+
+[node name="Model" parent="." instance=ExtResource("2")]

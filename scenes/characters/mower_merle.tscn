@@ -1,0 +1,19 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/characters/fred_driver.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/models/characters/fred/fred.glb" id="2"]
+
+[node name="Merle" type="Node3D"]
+script = ExtResource("1")
+boost_sound = "boost_fred"
+boost_pitch = 0.8
+nametag = "Mower Merle"
+body_color = Color(0.7, 0.2, 0.15, 1)
+accessory = "cap"
+accessory_color = Color(0.2, 0.5, 0.2, 1)
+pose_mode = "sit"
+sit_hands = "handlebars"
+can_punch = false
+can_kick = false
+
+[node name="Model" parent="." instance=ExtResource("2")]

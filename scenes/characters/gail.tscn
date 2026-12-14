@@ -1,0 +1,19 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/characters/fred_driver.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/models/characters/fred/fred.glb" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/props/soup_can.tscn" id="3"]
+
+[node name="Gail" type="Node3D"]
+script = ExtResource("1")
+boost_sound = "boost_gail"
+nametag = "Gail"
+body_color = Color(0.78, 0.45, 0.72, 1)
+accessory = "cap"
+accessory_color = Color(0.85, 0.08, 0.08, 1)
+pose_mode = "sit"
+can_kick = false
+can_throw = true
+throw_scene = ExtResource("3")
+
+[node name="Model" parent="." instance=ExtResource("2")]

@@ -1,0 +1,81 @@
+extends Node3D
+## Root of race.tscn. Before anything starts it hands the controls to the
+## racer picked on the character select screen and gives everyone else an
+## AI. In demo mode (the title screen) all four are AI and the HUD and
+## chase camera are removed.
+
+const RACER_AI := preload("res://scripts/ai/racer_ai.gd")
+const CANDY_SPAWNER := preload("res://scripts/race/candy_spawner.gd")
+const VEHICLE_WRECK := preload("res://scripts/vehicles/vehicle_wreck.gd")
+const RUN_OVER := preload("res://scripts/race/run_over.gd")
+
+## Set by the title screen before adding this scene.
+@export var demo := false
+## Slow Race: boosters off and everyone at quarter speed.
+@export var slow_race := false
+@export var slow_speed_mult := 0.25
+
+
+func _enter_tree() -> void:
+	# Runs before any child's _ready, so the RaceManager, camera and HUD
+	# all see the right player.
+	var manager := get_node("RaceManager") as RaceManager
+	var pick: Dictionary = GameManager.character()
+	var hero := get_node_or_null(NodePath(pick["node"])) as DerbyVehicle
+	if hero == null:
+		hero = manager.player
+	for child in get_children():
+		var v := child as DerbyVehicle
+		if v == null:
+			continue
+		var ai := v.get_node_or_null("AI")
+		if v == hero and not demo:
+			v.player_controlled = true
+			if ai:
+				v.remove_child(ai)
+				ai.free()
+		else:
+			v.player_controlled = false
+			if ai == null:
+				ai = RACER_AI.new()
+				ai.name = "AI"
+				ai.racing_line = get_node("Track/RacingLine")
+				v.add_child(ai)
+		# Wear and tear: blinks red when battered, then counts down and blows.
+		if v.get_node_or_null("Wreck") == null:
+			var wreck := VEHICLE_WRECK.new()
+			wreck.name = "Wreck"
+			v.add_child(wreck)
+	if slow_race:
+		for child in get_children():
+			var v := child as DerbyVehicle
+			if v:
+				# The always-on booster is gone; Nitro items and drift boosts
+				# still work (scaled down with everything else via speed_mult).
+				v.speed_mult = slow_speed_mult
+	manager.player = hero
+	manager.demo = demo
+	# Candy (+1% speed each) lined up along whatever track this is.
+	var line := get_node_or_null("Track/RacingLine") as Path3D
+	if line and get_node_or_null("Candy") == null:
+		var candy := CANDY_SPAWNER.new()
+		candy.name = "Candy"
+		candy.racing_line = line
+		add_child(candy)
+	# Rides crush anyone lying in the road.
+	if get_node_or_null("RunOver") == null:
+		var run_over := RUN_OVER.new()
+		run_over.name = "RunOver"
+		add_child(run_over)
+	var cam := get_node_or_null("ChaseCamera")
+	var hud := get_node_or_null("HUD")
+	if demo:
+		for n in [cam, hud]:
+			if n:
+				remove_child(n)
+				n.free()
+	else:
+		if cam:
+			cam.vehicle = hero
+		if hud:
+			hud.character_id = pick["id"]

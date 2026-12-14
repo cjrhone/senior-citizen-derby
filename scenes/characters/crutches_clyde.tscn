@@ -1,0 +1,20 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/characters/fred_driver.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/models/characters/fred/fred.glb" id="2"]
+
+[node name="Clyde" type="Node3D"]
+script = ExtResource("1")
+boost_sound = "boost_fred"
+boost_pitch = 0.9
+nametag = "Crutches Clyde"
+body_color = Color(0.3, 0.55, 0.6, 1)
+accessory = "bandage"
+accessory_color = Color(0.95, 0.94, 0.9, 1)
+pose_mode = "stand"
+stand_lean = 0.15
+stand_style = "crutches"
+can_punch = false
+can_kick = false
+
+[node name="Model" parent="." instance=ExtResource("2")]

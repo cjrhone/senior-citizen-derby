@@ -1,0 +1,205 @@
+[gd_scene load_steps=18 format=3]
+
+[ext_resource type="Script" path="res://scripts/vehicles/segway.gd" id="1"]
+
+[sub_resource type="StandardMaterial3D" id="body"]
+albedo_color = Color(0.15, 0.15, 0.17, 1)
+metallic = 0.4
+roughness = 0.4
+[sub_resource type="StandardMaterial3D" id="deck"]
+albedo_color = Color(0.3, 0.3, 0.32, 1)
+roughness = 0.9
+[sub_resource type="StandardMaterial3D" id="tyre"]
+albedo_color = Color(0.06, 0.06, 0.06, 1)
+roughness = 0.9
+[sub_resource type="StandardMaterial3D" id="hub"]
+albedo_color = Color(0.85, 0.2, 0.15, 1)
+metallic = 0.5
+roughness = 0.4
+[sub_resource type="StandardMaterial3D" id="chrome"]
+albedo_color = Color(0.75, 0.77, 0.8, 1)
+metallic = 1.0
+roughness = 0.3
+[sub_resource type="StandardMaterial3D" id="grip"]
+albedo_color = Color(0.1, 0.1, 0.1, 1)
+roughness = 0.9
+[sub_resource type="BoxMesh" id="base"]
+size = Vector3(0.48, 0.1, 0.32)
+
+[sub_resource type="BoxMesh" id="mat"]
+size = Vector3(0.42, 0.012, 0.28)
+
+[sub_resource type="CylinderMesh" id="wheel"]
+top_radius = 0.22
+bottom_radius = 0.22
+height = 0.09
+radial_segments = 20
+
+[sub_resource type="BoxMesh" id="hub_mesh"]
+size = Vector3(0.1, 0.32, 0.06)
+
+[sub_resource type="CylinderMesh" id="column"]
+top_radius = 0.025
+bottom_radius = 0.035
+height = 1.0
+radial_segments = 10
+
+[sub_resource type="CylinderMesh" id="bar"]
+top_radius = 0.018
+bottom_radius = 0.018
+height = 0.56
+radial_segments = 8
+
+[sub_resource type="CylinderMesh" id="grip_mesh"]
+top_radius = 0.025
+bottom_radius = 0.025
+height = 0.11
+radial_segments = 8
+
+[sub_resource type="BoxShape3D" id="Shape_base"]
+size = Vector3(0.66, 0.3, 0.42)
+
+[sub_resource type="BoxShape3D" id="Shape_column"]
+size = Vector3(0.12, 0.8, 0.12)
+
+[sub_resource type="PhysicsMaterial" id="PM"]
+friction = 0.15
+bounce = 0.15
+
+[node name="Segway" type="VehicleBody3D"]
+collision_layer = 2
+collision_mask = 15
+mass = 70.0
+physics_material_override = SubResource("PM")
+center_of_mass_mode = 1
+center_of_mass = Vector3(0, 0.08, 0)
+script = ExtResource("1")
+can_hop = false
+nitro_flame_points = PackedVector3Array(0.1, 0.18, -0.2, -0.1, 0.18, -0.2)
+nitro_flame_scale = 0.8
+
+[node name="BaseShape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.24, 0)
+shape = SubResource("Shape_base")
+
+[node name="ColumnShape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0.2)
+shape = SubResource("Shape_column")
+
+[node name="DriverAnchor" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.27, -0.04)
+
+[node name="WheelFL" type="VehicleWheel3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.24, 0.14, 0.15)
+use_as_traction = true
+use_as_steering = true
+wheel_roll_influence = 0.05
+wheel_radius = 0.1
+wheel_rest_length = 0.04
+wheel_friction_slip = 1.6
+suspension_travel = 0.06
+suspension_stiffness = 85.0
+suspension_max_force = 6000.0
+damping_compression = 1.6
+damping_relaxation = 1.8
+
+[node name="WheelFR" type="VehicleWheel3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.24, 0.14, 0.15)
+use_as_traction = true
+use_as_steering = true
+wheel_roll_influence = 0.05
+wheel_radius = 0.1
+wheel_rest_length = 0.04
+wheel_friction_slip = 1.6
+suspension_travel = 0.06
+suspension_stiffness = 85.0
+suspension_max_force = 6000.0
+damping_compression = 1.6
+damping_relaxation = 1.8
+
+[node name="WheelRL" type="VehicleWheel3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.24, 0.14, -0.15)
+use_as_traction = true
+wheel_roll_influence = 0.05
+wheel_radius = 0.1
+wheel_rest_length = 0.04
+wheel_friction_slip = 2.6
+suspension_travel = 0.06
+suspension_stiffness = 85.0
+suspension_max_force = 6000.0
+damping_compression = 1.6
+damping_relaxation = 1.8
+
+[node name="WheelRR" type="VehicleWheel3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.24, 0.14, -0.15)
+use_as_traction = true
+wheel_roll_influence = 0.05
+wheel_radius = 0.1
+wheel_rest_length = 0.04
+wheel_friction_slip = 2.6
+suspension_travel = 0.06
+suspension_stiffness = 85.0
+suspension_max_force = 6000.0
+damping_compression = 1.6
+damping_relaxation = 1.8
+
+[node name="Visuals" type="Node3D" parent="."]
+
+[node name="Base" type="MeshInstance3D" parent="Visuals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0)
+mesh = SubResource("base")
+surface_material_override/0 = SubResource("body")
+
+[node name="Mat" type="MeshInstance3D" parent="Visuals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.256, 0)
+mesh = SubResource("mat")
+surface_material_override/0 = SubResource("deck")
+
+[node name="WheelL" type="Node3D" parent="Visuals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.31, 0.22, 0)
+
+[node name="Tyre" type="MeshInstance3D" parent="Visuals/WheelL"]
+transform = Transform3D(6.12323e-17, 1, 0, -1, 6.12323e-17, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("wheel")
+surface_material_override/0 = SubResource("tyre")
+
+[node name="Hub" type="MeshInstance3D" parent="Visuals/WheelL"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("hub_mesh")
+surface_material_override/0 = SubResource("hub")
+
+[node name="WheelR" type="Node3D" parent="Visuals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.31, 0.22, 0)
+
+[node name="Tyre" type="MeshInstance3D" parent="Visuals/WheelR"]
+transform = Transform3D(6.12323e-17, 1, 0, -1, 6.12323e-17, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("wheel")
+surface_material_override/0 = SubResource("tyre")
+
+[node name="Hub" type="MeshInstance3D" parent="Visuals/WheelR"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("hub_mesh")
+surface_material_override/0 = SubResource("hub")
+
+[node name="Stalk" type="Node3D" parent="Visuals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 0.1)
+
+[node name="Column" type="MeshInstance3D" parent="Visuals/Stalk"]
+transform = Transform3D(0, 0, -1, -0.21243, 0.92, 0, 0.977176, 0.2, 0, 0, 0.46, 0.1)
+mesh = SubResource("column")
+surface_material_override/0 = SubResource("body")
+
+[node name="Bar" type="MeshInstance3D" parent="Visuals/Stalk"]
+transform = Transform3D(6.12323e-17, 1, 0, -1, 6.12323e-17, 0, 0, 0, 1, 0, 0.92, 0.2)
+mesh = SubResource("bar")
+surface_material_override/0 = SubResource("chrome")
+
+[node name="GripL" type="MeshInstance3D" parent="Visuals/Stalk"]
+transform = Transform3D(6.12323e-17, 1, 0, -1, 6.12323e-17, 0, 0, 0, 1, 0.23, 0.92, 0.2)
+mesh = SubResource("grip_mesh")
+surface_material_override/0 = SubResource("grip")
+
+[node name="GripR" type="MeshInstance3D" parent="Visuals/Stalk"]
+transform = Transform3D(6.12323e-17, 1, 0, -1, 6.12323e-17, 0, 0, 0, 1, -0.23, 0.92, 0.2)
+mesh = SubResource("grip_mesh")
+surface_material_override/0 = SubResource("grip")

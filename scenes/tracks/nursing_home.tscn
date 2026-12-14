@@ -1,0 +1,248 @@
+[gd_scene load_steps=13 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/props/crate.tscn" id="crate"]
+[ext_resource type="PackedScene" path="res://scenes/props/pill_box.tscn" id="pillbox"]
+[ext_resource type="Script" path="res://scripts/tracks/nursing_home_decor.gd" id="decor"]
+[ext_resource type="PackedScene" path="res://scenes/race/checkpoint.tscn" id="checkpoint"]
+[ext_resource type="PackedScene" path="res://scenes/props/stair_lift.tscn" id="stairlift"]
+[ext_resource type="PackedScene" path="res://scenes/hazards/nurse.tscn" id="nurse"]
+
+[sub_resource type="StandardMaterial3D" id="Mat_floor"]
+albedo_color = Color(0.86, 0.84, 0.78, 1)
+roughness = 0.8
+
+[sub_resource type="StandardMaterial3D" id="Mat_wall"]
+albedo_color = Color(0.93, 0.89, 0.76, 1)
+roughness = 0.8
+
+[sub_resource type="StandardMaterial3D" id="Mat_ceiling"]
+albedo_color = Color(0.95, 0.95, 0.93, 1)
+roughness = 0.8
+
+[sub_resource type="StandardMaterial3D" id="Mat_dining"]
+albedo_color = Color(0.75, 0.55, 0.38, 1)
+roughness = 0.8
+
+[sub_resource type="Environment" id="Env"]
+background_mode = 1
+background_color = Color(0.1, 0.09, 0.08, 1)
+ambient_light_source = 2
+ambient_light_color = Color(1, 0.95, 0.85, 1)
+ambient_light_energy = 0.55
+tonemap_mode = 2
+ssao_enabled = true
+glow_enabled = true
+
+[sub_resource type="Curve3D" id="RacingCurve"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 0.000, 0.3, -4.000, 0, 0, 0, 0, 0, 0, 0.000, 0.3, 115.000, 0, 0, 0, 0, 0, 0, 0.000, 0.3, 248.000),
+"tilts": PackedFloat32Array(0, 0, 0)
+}
+point_count = 3
+
+[node name="NursingHome" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Env")
+
+[node name="Geometry" type="Node3D" parent="."]
+
+[node name="Floor" type="CSGBox3D" parent="Geometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 121.0)
+use_collision = true
+size = Vector3(14.0, 1, 264.0)
+material = SubResource("Mat_floor")
+
+[node name="WallLeft" type="CSGBox3D" parent="Geometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.2, 2.25, 121.0)
+use_collision = true
+size = Vector3(0.4, 4.5, 262.0)
+material = SubResource("Mat_wall")
+
+[node name="WallRight" type="CSGBox3D" parent="Geometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.2, 2.25, 121.0)
+use_collision = true
+size = Vector3(0.4, 4.5, 262.0)
+material = SubResource("Mat_wall")
+
+[node name="WallStart" type="CSGBox3D" parent="Geometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.25, -10.2)
+use_collision = true
+size = Vector3(12.8, 4.5, 0.4)
+material = SubResource("Mat_wall")
+
+[node name="WallEnd" type="CSGBox3D" parent="Geometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.25, 252.2)
+use_collision = true
+size = Vector3(12.8, 4.5, 0.4)
+material = SubResource("Mat_dining")
+
+[node name="Ceiling" type="CSGBox3D" parent="Geometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.65, 121.0)
+use_collision = true
+size = Vector3(12.8, 0.3, 262.0)
+material = SubResource("Mat_ceiling")
+
+[node name="Decor" type="Node3D" parent="."]
+script = ExtResource("decor")
+length = 230.0
+half_width = 6.0
+height = 4.5
+head = 10.0
+tail = 22.0
+
+[node name="Props" type="Node3D" parent="."]
+
+[node name="Laundry1" parent="Props" instance=ExtResource("crate")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.6, 0.45, 28)
+
+[node name="Laundry2" parent="Props" instance=ExtResource("crate")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.8, 0.45, 61)
+
+[node name="Laundry3" parent="Props" instance=ExtResource("crate")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.4, 0.45, 97)
+
+[node name="Laundry4" parent="Props" instance=ExtResource("crate")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.5, 0.45, 133)
+
+[node name="Laundry5" parent="Props" instance=ExtResource("crate")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.7, 0.45, 171)
+
+[node name="Laundry6" parent="Props" instance=ExtResource("crate")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.6, 0.45, 204)
+
+[node name="ItemBoxes" type="Node3D" parent="."]
+
+[node name="PillBox1" parent="ItemBoxes" instance=ExtResource("pillbox")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.0, 0.0, 38.0)
+
+[node name="PillBox2" parent="ItemBoxes" instance=ExtResource("pillbox")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.0, 0.0, 38.0)
+
+[node name="PillBox3" parent="ItemBoxes" instance=ExtResource("pillbox")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0, 0.0, 38.0)
+
+[node name="PillBox4" parent="ItemBoxes" instance=ExtResource("pillbox")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.0, 0.0, 38.0)
+
+[node name="PillBox5" parent="ItemBoxes" instance=ExtResource("pillbox")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.0, 0.0, 38.0)
+
+[node name="PillBox6" parent="ItemBoxes" instance=ExtResource("pillbox")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.0, 0.0, 92.0)
+
+[node name="PillBox7" parent="ItemBoxes" instance=ExtResource("pillbox")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.0, 0.0, 92.0)
+
+[node name="PillBox8" parent="ItemBoxes" instance=ExtResource("pillbox")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0, 0.0, 92.0)
+
+[node name="PillBox9" parent="ItemBoxes" instance=ExtResource("pillbox")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.0, 0.0, 92.0)
+
+[node name="PillBox10" parent="ItemBoxes" instance=ExtResource("pillbox")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.0, 0.0, 92.0)
+
+[node name="PillBox11" parent="ItemBoxes" instance=ExtResource("pillbox")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.0, 0.0, 148.0)
+
+[node name="PillBox12" parent="ItemBoxes" instance=ExtResource("pillbox")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.0, 0.0, 148.0)
+
+[node name="PillBox13" parent="ItemBoxes" instance=ExtResource("pillbox")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0, 0.0, 148.0)
+
+[node name="PillBox14" parent="ItemBoxes" instance=ExtResource("pillbox")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.0, 0.0, 148.0)
+
+[node name="PillBox15" parent="ItemBoxes" instance=ExtResource("pillbox")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.0, 0.0, 148.0)
+
+[node name="PillBox16" parent="ItemBoxes" instance=ExtResource("pillbox")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.0, 0.0, 196.0)
+
+[node name="PillBox17" parent="ItemBoxes" instance=ExtResource("pillbox")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.0, 0.0, 196.0)
+
+[node name="PillBox18" parent="ItemBoxes" instance=ExtResource("pillbox")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0, 0.0, 196.0)
+
+[node name="PillBox19" parent="ItemBoxes" instance=ExtResource("pillbox")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.0, 0.0, 196.0)
+
+[node name="PillBox20" parent="ItemBoxes" instance=ExtResource("pillbox")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.0, 0.0, 196.0)
+
+[node name="StairLifts" type="Node3D" parent="."]
+
+[node name="StairLift1" parent="StairLifts" instance=ExtResource("stairlift")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.6, 0.0, 17.0)
+length = 22.0
+wall_side = 1.0
+
+[node name="StairLift2" parent="StairLifts" instance=ExtResource("stairlift")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.6, 0.0, 122.0)
+length = 22.0
+wall_side = -1.0
+
+[node name="StairLift3" parent="StairLifts" instance=ExtResource("stairlift")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.6, 0.0, 158.0)
+length = 20.0
+wall_side = 1.0
+
+[node name="Checkpoints" type="Node3D" parent="."]
+
+[node name="Checkpoint0" parent="Checkpoints" instance=ExtResource("checkpoint")]
+transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 0, 0, 0.0)
+index = 0
+
+[node name="Checkpoint1" parent="Checkpoints" instance=ExtResource("checkpoint")]
+transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 0, 0, 58.0)
+index = 1
+
+[node name="Checkpoint2" parent="Checkpoints" instance=ExtResource("checkpoint")]
+transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 0, 0, 116.0)
+index = 2
+
+[node name="Checkpoint3" parent="Checkpoints" instance=ExtResource("checkpoint")]
+transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 0, 0, 174.0)
+index = 3
+
+[node name="Checkpoint4" parent="Checkpoints" instance=ExtResource("checkpoint")]
+transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 0, 0, 230.0)
+index = 4
+
+[node name="RacingLine" type="Path3D" parent="."]
+curve = SubResource("RacingCurve")
+
+[node name="Nurses" type="Node3D" parent="."]
+
+[node name="Nurse1" parent="Nurses" instance=ExtResource("nurse")]
+transform = Transform3D(0.0, 0, -1.0, 0, 1, 0, 1.0, 0, 0.0, 5.2, 0.0, 48.0)
+nurse_name = "Nurse Pam"
+scrubs_color = Color(0.42, 0.72, 0.78, 1)
+hair_color = Color(0.35, 0.22, 0.12, 1)
+
+[node name="Nurse2" parent="Nurses" instance=ExtResource("nurse")]
+transform = Transform3D(0.0, 0, 1.0, 0, 1, 0, -1.0, 0, 0.0, -5.2, 0.0, 82.0)
+nurse_name = "Nurse Doris"
+scrubs_color = Color(0.92, 0.6, 0.72, 1)
+hair_color = Color(0.85, 0.75, 0.45, 1)
+
+[node name="Nurse3" parent="Nurses" instance=ExtResource("nurse")]
+transform = Transform3D(0.0, 0, -1.0, 0, 1, 0, 1.0, 0, 0.0, 5.2, 0.0, 120.0)
+nurse_name = "Nurse Bev"
+scrubs_color = Color(0.66, 0.58, 0.85, 1)
+hair_color = Color(0.15, 0.1, 0.08, 1)
+
+[node name="Nurse4" parent="Nurses" instance=ExtResource("nurse")]
+transform = Transform3D(0.0, 0, 1.0, 0, 1, 0, -1.0, 0, 0.0, -5.2, 0.0, 158.0)
+nurse_name = "Nurse Agnes"
+scrubs_color = Color(0.4, 0.55, 0.85, 1)
+hair_color = Color(0.6, 0.6, 0.6, 1)
+
+[node name="Nurse5" parent="Nurses" instance=ExtResource("nurse")]
+transform = Transform3D(0.0, 0, -1.0, 0, 1, 0, 1.0, 0, 0.0, 5.2, 0.0, 186.0)
+nurse_name = "Nurse Wanda"
+scrubs_color = Color(0.5, 0.78, 0.55, 1)
+hair_color = Color(0.55, 0.25, 0.12, 1)
