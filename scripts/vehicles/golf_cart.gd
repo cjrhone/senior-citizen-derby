@@ -88,7 +88,7 @@ func _physics_process(delta: float) -> void:
 const STRIKE_SIDE_LOCK_T := 0.2
 
 
-## Mavis does the fighting, so attack items (Prune Juice, Chainsaw Cane) go to her.
+## Mavis does the fighting, so attack items (Chainsaw Cane) go to her.
 func fighter() -> DerbyDriver:
 	if passenger and passenger.is_seated():
 		return passenger

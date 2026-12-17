@@ -119,8 +119,6 @@ func _think_item(delta: float) -> void:
 		"prosthetic":
 			# Fix yourself up, or lob the spare leg at someone close.
 			use = d != null and (not d._loose.is_empty() or _nearest_racer() < 15.0)
-		"airborne":
-			use = _nearest_racer() < 3.5
 		"painkillers":
 			use = d != null and not d.shielded
 	if use:

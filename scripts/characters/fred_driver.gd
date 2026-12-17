@@ -319,13 +319,9 @@ var _throw_cd := 2.0
 # Power-ups (see ItemEffects).
 ## Painkillers: the next hit is soaked up.
 var shielded := false
-## Prune Juice: the next punch or kick sends the victim flying.
-## Prune Juice: seconds of double attack speed left.
-var prune_time := 0.0
 ## Chainsaw Cane: seconds left.
 var chainsaw_time := 0.0
 var _shield_fx: Node3D
-var _power_fx: Node3D
 var _saw_fx: Node3D
 var _lance_fx: Node3D
 var _lance_hand := -1
@@ -1168,7 +1164,7 @@ func _update_brawl(delta: float) -> void:
 		return
 	if _strike != "":
 		var was_winding := _strike_t < STRIKE_WINDUP
-		_strike_t += delta / (strike_time * (0.7 if prune_time > 0.0 else 1.0))
+		_strike_t += delta / strike_time
 		var chain := _strike_chain()
 		if _strike_t >= 1.0 or not is_instance_valid(_strike_target) or chain.any(func(n): return _loose.has(n)):
 			_strike = ""
@@ -1246,9 +1242,9 @@ func _update_brawl(delta: float) -> void:
 	_strike_hit = false
 
 
-## Seconds until the next swing: halved while Prune Juice is working.
+## Seconds until the next swing.
 func _next_cooldown() -> float:
-	return attack_cooldown * randf_range(0.8, 1.5) * (0.5 if prune_time > 0.0 else 1.0)
+	return attack_cooldown * randf_range(0.8, 1.5)
 
 
 func _arms_free() -> bool:
@@ -2169,20 +2165,6 @@ func absorb_hit() -> bool:
 	return true
 
 
-## Prune Juice: attack speed doubled for a while (POW icon overhead).
-func give_power_hit(seconds := 12.0) -> void:
-	prune_time = seconds
-	if _power_fx == null:
-		var spr := Sprite3D.new()
-		spr.texture = load("res://assets/ui/items/power_hit.png")
-		spr.pixel_size = 0.0022
-		spr.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		spr.no_depth_test = true
-		spr.top_level = true
-		add_child(spr)
-		_power_fx = spr
-
-
 func give_chainsaw(seconds: float) -> void:
 	chainsaw_time = seconds
 	if _saw_fx == null:
@@ -2427,15 +2409,6 @@ func _update_items(delta: float) -> void:
 	var head: Node3D = bones.get("Head")
 	if _shield_fx and head:
 		_shield_fx.global_position = bones["Spine1"].global_position
-	if prune_time > 0.0:
-		prune_time -= delta
-		if prune_time <= 0.0 and _power_fx:
-			_power_fx.queue_free()
-			_power_fx = null
-	if _power_fx and head:
-		var t := Time.get_ticks_msec() / 1000.0
-		_power_fx.global_position = head.global_position + Vector3.UP * (0.75 + 0.05 * sin(t * 6.0))
-		_power_fx.scale = Vector3.ONE * (1.0 + 0.12 * sin(t * 10.0))
 	if _lance_fx:
 		_lance_fx.visible = chainsaw_time <= 0.0
 	if chainsaw_time > 0.0:

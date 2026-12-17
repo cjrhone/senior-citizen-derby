@@ -40,9 +40,6 @@ var _big_place: Label
 var _standings_t := 0.0
 var _candy_label: Label
 var _pause_menu: Control
-var _chassis_bar: ProgressBar
-var _chassis_fill: StyleBoxFlat
-var _wreck: Node
 var _option_rows := {} # setting key -> [slider/check, value label]
 var _first_option: Control
 
@@ -87,7 +84,6 @@ func _ready() -> void:
 		race.player.item_changed.connect(_on_item_changed)
 		race.player.candy_changed.connect(_on_candy_changed)
 	_build_pause_menu()
-	_build_chassis_bar()
 	# Captions sit over the bright fence and sky: outline them so they read.
 	for c in $Root/TopLeft.get_children():
 		if c is Label and not c.has_theme_constant_override("outline_size"):
@@ -111,7 +107,6 @@ func _process(delta: float) -> void:
 		_standings_t = 0.2
 		_refresh_standings()
 	_flash = maxf(_flash - delta, 0.0)
-	_update_chassis_bar()
 	health_bar.modulate = Color(1, 0.3, 0.3) if _flash > 0.0 else Color.WHITE
 	# Portrait reacts: red flash when hurt, greyed out while knocked out.
 	if not race.player.has_rider():
@@ -505,47 +500,3 @@ func _refresh_option(key: String) -> void:
 		"killcam": text = GameManager.KILLCAM_LEVELS[clampi(int(v), 0, 3)]["name"]
 		"toggle": text = "On" if v else "Off"
 	(row[1] as Label).text = text
-
-
-# --- Vehicle wear (vehicle_wreck.gd) ------------------------------------------------
-
-func _build_chassis_bar() -> void:
-	if race == null:
-		return
-	_wreck = race.player.get_node_or_null("Wreck")
-	if _wreck == null:
-		return
-	var top := health_bar.get_parent()
-	var cap := Label.new()
-	cap.text = "%s condition" % GameManager.character(character_id).get("ride", "Ride")
-	cap.add_theme_font_size_override("font_size", 22)
-	top.add_child(cap)
-	top.move_child(cap, health_bar.get_index() + 1)
-	_chassis_bar = ProgressBar.new()
-	_chassis_bar.custom_minimum_size = Vector2(320, 18)
-	_chassis_bar.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	_chassis_bar.show_percentage = false
-	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color(0, 0, 0, 0.5)
-	bg.set_corner_radius_all(4)
-	_chassis_fill = StyleBoxFlat.new()
-	_chassis_fill.bg_color = Color(0.95, 0.65, 0.2)
-	_chassis_fill.set_corner_radius_all(4)
-	_chassis_bar.add_theme_stylebox_override("background", bg)
-	_chassis_bar.add_theme_stylebox_override("fill", _chassis_fill)
-	top.add_child(_chassis_bar)
-	top.move_child(_chassis_bar, cap.get_index() + 1)
-	_chassis_bar.max_value = _wreck.max_chassis
-	_chassis_bar.value = _wreck.chassis
-
-
-func _update_chassis_bar() -> void:
-	if _chassis_bar == null or not is_instance_valid(_wreck):
-		return
-	_chassis_bar.value = _wreck.chassis
-	var frac: float = _wreck.chassis / _wreck.max_chassis
-	var col := Color(0.95, 0.65, 0.2)
-	if _wreck.counting or frac < _wreck.blink_below:
-		# Blink in step with the vehicle.
-		col = Color(1, 0.15, 0.1) if _wreck._phase < 0.5 else Color(0.5, 0.1, 0.05)
-	_chassis_fill.bg_color = col

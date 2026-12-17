@@ -77,8 +77,6 @@ const KNOCKOUT_LINES := {
 	"punch": "Knuckle sandwich!",
 	"kick": "Booted off!",
 	"can": "Souped!",
-	"prune": "Prune-powered!",
-	"blast": "AIRBORNE!",
 	"bite": "Chomped!",
 	"lance": "Jousted!",
 	"leg": "Legged it!",
@@ -86,7 +84,6 @@ const KNOCKOUT_LINES := {
 	"topple": "TIMBER!",
 	"crutch": "Crutched!",
 	"mower": "Mulched!",
-	"explode": "KABOOM!",
 	"sliced": "SLICED!",
 }
 

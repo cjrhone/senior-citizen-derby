@@ -109,14 +109,12 @@ The race now takes place in a dog park (`scenes/tracks/dog_park.tscn`, built by 
 | Item | What it does |
 |---|---|
 | Dentures | Chattering teeth fly forward, home in on the racer just ahead of you and clamp onto an arm or leg like the dog. They shake them off by mashing A/D or boosting. Otherwise the limb comes off. |
-| Painkillers | A blue bubble that soaks up the next hit: a punch, kick, can, saw, dog, dentures, blast or big crash. |
-| Prune Juice | A "POW" fist floats over your head. Your next punch or kick launches the victim off their vehicle at high speed. |
+| Painkillers | A blue bubble that soaks up the next hit: a punch, kick, can, saw, dog, dentures or big crash. |
 | Chainsaw Cane | 30 s of a motorised cane in your right hand. Longer reach, and every hit cuts off a limb. |
 | Prosthetic Limb | Instantly reattaches every missing limb with chrome sleeves. Got all your limbs? You lob the spare leg at the nearest racer instead, in a high arc with a red ring on the floor where it'll land. |
 | Nitro Tank | A 3-second rocket boost (`nitro_item_seconds` on the vehicle). |
-| Airborne | An air horn pops up over your head and honks for about a second while a red ring pulses round you, then everyone inside the ring (4.5 m) gets launched far away. |
 
-Items live in `scripts/items/item_catalog.gd` (names and icons) and `scripts/items/item_effects.gd` (what they do, blast radius, chainsaw time). The dentures are `scripts/items/dentures_projectile.gd`. Icons are drawn by `tools/make_item_icons.py`.
+Items live in `scripts/items/item_catalog.gd` (names and icons) and `scripts/items/item_effects.gd` (what they do, chainsaw time). The dentures are `scripts/items/dentures_projectile.gd`. Icons are drawn by `tools/make_item_icons.py`.
 
 A second dog, **Biscuit** (black and white), guards the north-west corner. Each dog's `dog_name`, `fur_color` and `patch_color` are on its node.
 
@@ -259,7 +257,7 @@ Sound effects are in `assets/sfx/` (see "Sound effects" above). Put `.ogg` music
 
 The game starts at `scenes/ui/title.tscn`: an endless all-AI race round the dog park (race.tscn in demo mode) filmed by `scripts/camera/director_camera.gd`, which cuts between chase, face, side, wheel, orbit, trackside, tower, drone and wide park shots, swaps racers every cut, and jumps to a slow-mo close-up when someone wipes out or loses a limb. Shot lengths and how often each shot comes up are exports on the camera.
 
-Enter / Space / (A) goes to `scenes/ui/character_select.tscn`, where A/D flips between the racers in `GameManager.ROSTER` (Fred, Gail, Gurney Gary), each shown as a turning 3D preview. To add a racer, add a ROSTER entry and a matching vehicle node in race.tscn. `scripts/race/race_setup.gd` (on the race root) hands the controls to the picked racer and gives everyone else an AI. Racers without portrait art get a HUD portrait snapped from their preview.
+Enter / Space / (A) goes to `scenes/ui/character_select.tscn`, where A/D flips between the racers in `GameManager.ROSTER` (Fred, Gail, Gurney Gary), each shown as a turning 3D preview. To add a racer, add a ROSTER entry and a matching vehicle node in race.tscn. `scripts/race/race_setup.gd` (on the race root) keeps the picked racer plus a random draw of the others (`racer_count`, default 8, out of the 12 in the scene), hands the controls to the picked racer and gives everyone else an AI. Racers without portrait art get a HUD portrait snapped from their preview.
 
 In a race: Esc pauses (Q while paused returns to the title), and after the finish R races again or Esc picks another racer. To test a race directly, run race.tscn with F6 (you play as the last pick, Fred by default).
 
@@ -278,7 +276,3 @@ Enter on the title screen opens **Choose your mode**:
 ## Pause menu and settings
 
 Esc pauses. The pause menu has camera distance, camera height, field of view, screen shake, **Limb killcam** (Off / Rare / Sometimes / Always) and **Wipeout slow-mo**, plus Resume, Reset to defaults and Quit to title. Settings are saved to `user://settings.cfg` (`GameManager.settings`, `setting()`, `set_setting()`). The killcam now defaults to Sometimes: a 50% chance per limb, at most once every 10 s (Rare is 25% and 20 s; see `GameManager.KILLCAM_LEVELS`).
-
-## Vehicle wear and explosions
-
-`scripts/vehicles/vehicle_wreck.gd` is added to every vehicle as a "Wreck" child by race_setup.gd. Every hit the vehicle takes also wears its chassis down (220 points, no healing mid-race). Below 60% the vehicle blinks red, faster the closer it gets to 15%. At 15% a 3-2-1 countdown starts over it, then it explodes: the rider is blasted off, anyone within 4 m gets thrown and hurt, and the vehicle comes back repaired when it respawns. The HUD shows the player's ride condition under the hips bar. Tune it on the script's exports.
