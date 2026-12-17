@@ -5,7 +5,7 @@ extends Node3D
 ## "DINNER IS SERVED" finish. Purely visual: the collision lives in
 ## nursing_home.tscn (tools/build_nursing_home.py).
 
-@export var length := 230.0
+@export var length := 120.0
 @export var half_width := 6.0
 @export var height := 4.5
 @export var head := 10.0
