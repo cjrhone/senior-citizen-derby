@@ -45,14 +45,20 @@ func _ready() -> void:
 	_collect_meshes.call_deferred()
 	_label = Label3D.new()
 	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_label.no_depth_test = true
-	_label.font_size = 120
-	_label.outline_size = 28
-	_label.pixel_size = 0.006
+	_label.font_size = 96
+	_label.outline_size = 22
+	_label.pixel_size = 0.004
+	_label.visibility_range_begin = 1.6
 	_label.modulate = Color(1, 0.2, 0.1)
 	_label.position = Vector3(0, 2.6, 0)
 	_label.visible = false
 	_vehicle.add_child.call_deferred(_label)
+
+
+func _exit_tree() -> void:
+	# Release the shared damage overlay while the meshes and their surface
+	# materials are still alive, even when quitting mid-flash.
+	_set_overlay(false)
 
 
 ## The vehicle's own meshes (not the rider's).
@@ -62,7 +68,7 @@ func _collect_meshes() -> void:
 		var n: Node = m
 		var is_rider := false
 		while n and n != _vehicle:
-			if n == _vehicle.rider:
+			if n is DerbyDriver:
 				is_rider = true
 				break
 			n = n.get_parent()
@@ -83,7 +89,7 @@ func _start_countdown() -> void:
 	counting = true
 	_count_left = float(countdown_seconds)
 	_last_beep = -1
-	_label.visible = true
+	_label.visible = not _vehicle.player_controlled
 	countdown_started.emit()
 	var rm := get_tree().get_first_node_in_group("race_manager")
 	if rm and _vehicle == rm.get("player"):

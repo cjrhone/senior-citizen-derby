@@ -101,6 +101,7 @@ func _ready() -> void:
 		_ready_escort()
 		return
 	add_to_group("nurses")
+	add_to_group("road_hazards")
 	home = global_position
 	_home_yaw = rotation.y
 	collision_layer = 0

@@ -937,8 +937,18 @@ func sever(limb: String) -> void:
 		_loose[n] = true
 	_severed.append(limb)
 	_free_joint(pb)
-	# Fling it a bit so it visibly flies off.
-	pb.linear_velocity += Vector3(randf_range(-1, 1), randf_range(2.0, 3.5), randf_range(-1, 1))
+	# Give the whole chain the same outward lift so the still-connected
+	# joints don't soak up the impulse and leave the limb inside the seat.
+	if limb in LIMB_BONES:
+		var side := global_basis.x.slide(Vector3.UP).normalized()
+		if limb.begins_with("Right"):
+			side = -side
+		var toss := side * randf_range(3.8, 4.8) + Vector3.UP * randf_range(4.2, 5.3) \
+				+ side.cross(Vector3.UP) * randf_range(-1.25, 1.25)
+		for n in chain_names:
+			bones[n].linear_velocity += toss
+	else:
+		pb.linear_velocity += Vector3(randf_range(-1, 1), randf_range(2.0, 3.5), randf_range(-1, 1))
 	if limb == "Spine1":
 		# A top half goes flying off the legs.
 		var kick := Vector3(randf_range(-2.0, 2.0), 4.5, randf_range(-2.0, 2.0))
@@ -1768,10 +1778,12 @@ func _apply_look() -> void:
 		var label := Label3D.new()
 		label.text = nametag
 		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		label.font_size = 32
-		label.outline_size = 12
+		label.font_size = 30
+		label.outline_size = 9
+		label.pixel_size = 0.0035
+		label.visibility_range_begin = 2.6
+		label.visibility_range_end = 20.0
 		label.position = Vector3(0, 0.35, 0)
-		label.no_depth_test = true
 		var attach := BoneAttachment3D.new()
 		attach.bone_name = BONE_PREFIX + "Head"
 		skeleton.add_child(attach)

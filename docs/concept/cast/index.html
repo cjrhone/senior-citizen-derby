@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Senior Citizen Derby | Character art</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;padding:0 4vw 4rem;max-width:1760px;background:#111421;color:#fff;font:16px/1.45 system-ui,sans-serif}
+header{padding:3rem 0 1.6rem;border-top:8px solid #6ee5d5}
+b,small,h2{color:#6ee5d5;text-transform:uppercase;letter-spacing:.1em;font-weight:800}
+h1{font-size:clamp(2.2rem,5vw,5rem);letter-spacing:-.055em;line-height:1;margin:.5rem 0 1rem;font-style:italic}
+p{margin:.5rem 0 0;color:#cbd2e4;max-width:68ch}
+nav{position:sticky;top:0;z-index:2;display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:.85rem 0;background:#111421;border-block:1px solid #383f55}
+nav a,footer a{color:#fff;text-underline-offset:4px;padding:5px}
+fieldset{display:flex;padding:0;border:none;gap:4px;margin:0 auto 0 0}
+label{cursor:pointer;padding:.5em .8em;background:#282e42;border-radius:6px;font-size:.9rem;font-weight:700}
+input{position:absolute;opacity:0;width:1px;height:1px}
+label:has(:checked){background:#6ee5d5;color:#111421}
+label:has(:focus-visible),a:focus-visible{outline:3px solid #ffcb4b}
+section{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,235px),1fr));gap:18px}
+h2{margin:2.2rem 0 1rem;scroll-margin-top:8rem;font-size:1.1rem}
+section a{background:#212638;border-radius:12px;overflow:hidden;text-decoration:none;color:inherit;padding-bottom:1rem}
+section a:hover{outline:3px solid #6ee5d5}
+div{overflow:hidden;position:relative;aspect-ratio:var(--hero) / 1024;background:#bbc5df}
+img{display:block;position:absolute;left:0;top:0;height:100%;width:auto;max-width:none}
+h3,span,section p{margin:12px 16px 0;display:block}
+small{font-size:.78rem;margin-right:.65em}
+span{font-size:.88rem;margin-top:2px;color:#cbd2e4}
+section p{display:none;font-size:.95rem}
+body:has(#back:checked) div{aspect-ratio:var(--rear) / 1024}
+body:has(#back:checked) img{left:auto;right:0;max-width:none}
+body:has(#back:checked) section{grid-template-columns:repeat(auto-fill,minmax(min(100%,168px),1fr))}
+body:has(#full:checked) section{grid-template-columns:repeat(auto-fill,minmax(min(100%,540px),1fr))}
+body:has(#full:checked) div{aspect-ratio:3/2}
+body:has(#full:checked) img{width:100%;max-width:none}
+body:has(#full:checked) section p{display:block}
+footer{margin-top:3rem;color:#cbd2e4}
+@media(max-width:600px){nav{font-size:.85rem}section,body:has(#back:checked) section{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}h3,span{margin-left:9px;margin-right:9px}small{display:none}h3{font-size:1rem}}
+body:has(#action:checked) section img{clip-path:var(--edge,none)}
+</style>
+<header><b>Senior Citizen Derby &nbsp; / &nbsp; Concept art</b>
+<h1>Meet the cast</h1>
+<p>Compare the action poses, check the silhouettes from behind, or switch to model sheets for turnarounds and sculpting notes. Select any character to open the original PNG.</p></header>
+<nav>
+<fieldset aria-label="View">
+<label><input type="radio" name="view" id="action" checked>Action</label>
+<label><input type="radio" name="view" id="back">Rear view</label>
+<label><input type="radio" name="view" id="full">Model sheets</label>
+</fieldset>
+<a href="#grid">Racers</a><a href="#staff">Nurses</a><a href="#park">Dogs</a>
+</nav>
+<h2 id="grid">Racers</h2>
+<section>
+  <a href="fred.png" style="--hero:582;--rear:368">
+    <div><img width="1536" height="1024" alt="Fred character sheet" src="fred.png"></div>
+    <h3><small>01</small>Fred</h3>
+    <span>Shopping cart</span>
+    <p>Keep the lightning bolt on the jacket texture. The foil cone and ball tip form one rigid piece.</p>
+  </a>
+
+  <a href="gail.png" style="--hero:588;--rear:345">
+    <div><img width="1536" height="1024" alt="Gail character sheet" src="gail.png"></div>
+    <h3><small>02</small>Gail</h3>
+    <span>Jet wheelchair</span>
+    <p>Paint the daisies onto the dress. Check the hem over bent knees and the slippers on the footplate.</p>
+  </a>
+
+  <a href="gary.png" style="--hero:580;--rear:376">
+    <div><img width="1536" height="1024" alt="Gurney Gary character sheet" src="gary.png"></div>
+    <h3><small>03</small>Gurney Gary</h3>
+    <span>Runaway stretcher</span>
+    <p>Break the plaster at the elbows and knees. Keep the heart on the chest plate.</p>
+  </a>
+
+  <a href="stan.png" style="--hero:517;--rear:380">
+    <div><img width="1536" height="1024" alt="Scooter Stan character sheet" src="stan.png"></div>
+    <h3><small>04</small>Scooter Stan</h3>
+    <span>Mobility scooter</span>
+    <p>Block in the belly while seated. Leave room for the handlebars and sculpt the beard in uneven clumps.</p>
+  </a>
+
+  <a href="wilma.png" style="--hero:568;--rear:391;--edge:polygon(0 0,34% 0,34% 66%,37% 69%,37% 100%,0 100%)">
+    <div><img width="1536" height="1024" alt="Walker Wilma character sheet" src="wilma.png"></div>
+    <h3><small>05</small>Walker Wilma</h3>
+    <span>Walking frame</span>
+    <p>Keep the high bun clear of the frame during the overhead lift. Paint the tunic trim.</p>
+  </a>
+
+  <a href="golf_carl.png" style="--hero:593;--rear:356">
+    <div><img width="1536" height="1024" alt="Carl character sheet" src="golf_carl.png"></div>
+    <h3><small>06</small>Carl</h3>
+    <span>Golf cart · Driver</span>
+    <p>Fit the cap below the canopy. Match the band on his polo to Mavis’s dress.</p>
+  </a>
+
+  <a href="golf_mavis.png" style="--hero:550;--rear:364">
+    <div><img width="1536" height="1024" alt="Mavis character sheet" src="golf_mavis.png"></div>
+    <h3><small>07</small>Mavis</h3>
+    <span>Golf cart · Passenger</span>
+    <p>Seat her on the right. Check the low bun and visor against the roof through the swing.</p>
+  </a>
+
+  <a href="segway_sid.png" style="--hero:586;--rear:372;--edge:polygon(0 0,39% 0,39% 46%,36% 50%,36% 100%,0 100%)">
+    <div><img width="1536" height="1024" alt="Segway Sid character sheet" src="segway_sid.png"></div>
+    <h3><small>08</small>Segway Sid</h3>
+    <span>Segway</span>
+    <p>Keep the backward brim and orange quiff distinct as Sid leans. Use one shape for the glasses.</p>
+  </a>
+
+  <a href="crutches_clyde.png" style="--hero:544;--rear:396">
+    <div><img width="1536" height="1024" alt="Crutches Clyde character sheet" src="crutches_clyde.png"></div>
+    <h3><small>09</small>Crutches Clyde</h3>
+    <span>Crutches</span>
+    <p>The cast belongs on his right leg. Keep the straps flush with the suit so the crutches clear them.</p>
+  </a>
+
+  <a href="elliptical_elaine.png" style="--hero:520;--rear:392">
+    <div><img width="1536" height="1024" alt="Elliptical Elaine character sheet" src="elliptical_elaine.png"></div>
+    <h3><small>10</small>Elliptical Elaine</h3>
+    <span>Elliptical</span>
+    <p>Build the puff from a single lobed shape. Check the leg warmers against the pedals.</p>
+  </a>
+
+  <a href="mower_merle.png" style="--hero:585;--rear:389;--edge:polygon(0 0,35.2% 0,35.2% 67%,38.1% 70%,38.1% 100%,0 100%)">
+    <div><img width="1536" height="1024" alt="Mower Merle character sheet" src="mower_merle.png"></div>
+    <h3><small>11</small>Mower Merle</h3>
+    <span>Ride-on mower</span>
+    <p>Use the same ear cup on both sides. Keep the square moustache readable over the wheel.</p>
+  </a>
+
+  <a href="bike_cyril.png" style="--hero:564;--rear:380">
+    <div><img width="1536" height="1024" alt="Cyclin’ Cyril character sheet" src="bike_cyril.png"></div>
+    <h3><small>12</small>Cyclin’ Cyril</h3>
+    <span>Bicycle</span>
+    <p>Paint the sash from his left shoulder to his right hip on both sides. Check the crouch against the bars.</p>
+  </a>
+
+  <a href="doppel.png" style="--hero:582;--rear:367">
+    <div><img width="1536" height="1024" alt="Doppel-Fred character sheet" src="doppel.png"></div>
+    <h3><small>13</small>Doppel-Fred</h3>
+    <span>Shopping cart · Rival</span>
+    <p>Reuse Fred’s mesh and rig. Swap materials and give the brows and mouth a smug resting pose.</p>
+  </a>
+</section>
+<h2 id="staff">Nurses</h2>
+<section>
+  <a href="pam.png" style="--hero:580;--rear:387;--edge:polygon(0 0,38% 0,38% 47%,34% 50%,34% 100%,0 100%)">
+    <div><img width="1536" height="1024" alt="Nurse Pam character sheet" src="pam.png"></div>
+    <h3><small>14</small>Nurse Pam</h3>
+    <span>Sunny Acres · Teal</span>
+    <p>Fit the straps around the low bun. Keep the freckles visible through the lenses.</p>
+  </a>
+
+  <a href="doris.png" style="--hero:535;--rear:390">
+    <div><img width="1536" height="1024" alt="Nurse Doris character sheet" src="doris.png"></div>
+    <h3><small>15</small>Nurse Doris</h3>
+    <span>Sunny Acres · Pink</span>
+    <p>Build the high quiff and rear bun as two masses. Keep the raised finger readable in silhouette.</p>
+  </a>
+
+  <a href="bev.png" style="--hero:519;--rear:398">
+    <div><img width="1536" height="1024" alt="Nurse Bev character sheet" src="bev.png"></div>
+    <h3><small>16</small>Nurse Bev</h3>
+    <span>Sunny Acres · Lavender</span>
+    <p>Keep the squared haircut above the strap. Check glove cuffs at full elbow bend.</p>
+  </a>
+
+  <a href="agnes.png" style="--hero:475;--rear:390">
+    <div><img width="1536" height="1024" alt="Nurse Agnes character sheet" src="agnes.png"></div>
+    <h3><small>17</small>Nurse Agnes</h3>
+    <span>Sunny Acres · Blue</span>
+    <p>Shape the bob as a single bell with blunt bangs. Preserve the half-lidded stare.</p>
+  </a>
+
+  <a href="wanda.png" style="--hero:548;--rear:387">
+    <div><img width="1536" height="1024" alt="Nurse Wanda character sheet" src="wanda.png"></div>
+    <h3><small>18</small>Nurse Wanda</h3>
+    <span>Sunny Acres · Mint</span>
+    <p>Mirror the copper puffs and leave a gap below them for shoulder motion.</p>
+  </a>
+
+  <a href="ratchet.png" style="--hero:538;--rear:398">
+    <div><img width="1536" height="1024" alt="Nurse Ratchet character sheet" src="ratchet.png"></div>
+    <h3><small>19</small>Nurse Ratchet</h3>
+    <span>Respawn escort · Color variant</span>
+    <p>Use a separate scrub material for randomized colors. The wink and thumbs-up signal help.</p>
+  </a>
+</section>
+<h2 id="park">Park dogs</h2>
+<section>
+  <a href="rex.png" style="--hero:643;--rear:265;--edge:polygon(0 0,42% 0,42% 33%,39% 36%,39% 100%,0 100%)">
+    <div><img width="1536" height="1024" alt="Rex character sheet" src="rex.png"></div>
+    <h3><small>20</small>Rex</h3>
+    <span>Dog park</span>
+    <p>Keep the square muzzle broad. Paint the saddle and spots and give each floppy ear a pivot.</p>
+  </a>
+
+  <a href="biscuit.png" style="--hero:606;--rear:274">
+    <div><img width="1536" height="1024" alt="Biscuit character sheet" src="biscuit.png"></div>
+    <h3><small>21</small>Biscuit</h3>
+    <span>Dog park</span>
+    <p>Keep the ears upright and the white tail tip visible. Use a single curved shape for the tongue.</p>
+  </a>
+</section>
+<footer>Concept proportions are approximate. Fit each character to the in-game rig and seat before detailing. <a href="prompts.md">Art prompts</a></footer>
+</html>

@@ -153,6 +153,22 @@ static func apply(vehicle: Node, driver: Node) -> void:
 	vehicle.grip_assist = BASE.grip_assist * grip
 	vehicle.ride_grip_assist = BASE.ride_grip_assist * grip
 	vehicle.yaw_assist = BASE.yaw_assist * grip
+	vehicle.turn_in_seconds = _m(s, "Heft", 0.105, 0.25)
+	# The stance of the wheels matters as well as the driver's stats.
+	match id:
+		"fred", "doppel":
+			vehicle.drift_grip = 0.23
+			vehicle.drift_spin = 1.85
+		"gail", "sid", "cyril":
+			vehicle.drift_grip = 0.42
+			vehicle.drift_spin = 1.46
+		"stan", "merle", "golf":
+			vehicle.grip_assist *= 1.22
+			vehicle.drift_grip = 0.53
+			vehicle.drift_spin = 1.38
+		"gary":
+			vehicle.grip_assist *= 0.78
+			vehicle.drift_spin = 1.32
 
 	vehicle.nitro_capacity = BASE.nitro_capacity * _m(s, "Nitro", 0.6, 1.5)
 	vehicle.nitro_regen = BASE.nitro_regen * _m(s, "Nitro", 0.7, 1.5)

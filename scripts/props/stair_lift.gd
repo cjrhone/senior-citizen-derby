@@ -250,7 +250,7 @@ func _rebuild() -> void:
 	_arrow.add_child(head)
 	var title := _label(board, "STAIR LIFT", Vector3(0, 2.25, 0), 96, Color(1.0, 0.9, 0.3))
 	title.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
-	var sub := _label(board, "SAFE RIDE + FULL NITRO", Vector3(0, 1.85, 0), 56, Color(0.6, 1.0, 0.6))
+	var sub := _label(board, "SAFE RIDE + BOOST", Vector3(0, 1.85, 0), 56, Color(0.6, 1.0, 0.6))
 	sub.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 
 
@@ -302,7 +302,7 @@ func _label(parent: Node3D, text: String, pos: Vector3, size: int, color: Color)
 	var l := Label3D.new()
 	l.text = text
 	l.font_size = size
-	l.pixel_size = 0.008
+	l.pixel_size = 0.005
 	l.modulate = color
 	l.outline_size = 18
 	l.outline_modulate = Color(0.08, 0.06, 0.04)

@@ -31,7 +31,7 @@ signal message(text: String)
 @export var limb_slowmo := 0.25
 @export var limb_slowmo_seconds := 1.1
 ## Limb losses further than this (m) from the player don't trigger it.
-@export var limb_cam_range := 18.0 ## Unused: slow-mo now only plays for limbs the player loses or causes.
+@export var limb_cam_range := 18.0
 ## Seconds R must be held to respawn mid-race.
 @export var respawn_hold_time := 0.8
 ## Seconds of being unable to move before the "hold R" prompt shows
@@ -64,7 +64,12 @@ var respawn_hold := 0.0
 ## True when the player can't get going and should hold R.
 var player_stuck := false
 var _hold_spent := false
-var _last_killcam := -1000.0
+var _since_killcam := 1000.0
+var _slowmo_left := 0.0
+var launch_window := false
+var launch_progress := 0.0
+var _pedal_released := false
+var _music: AudioStreamPlayer
 ## Respawn checkpoints along the racing line (see RespawnPoints).
 var respawn_points: RespawnPoints
 
@@ -73,7 +78,7 @@ const KNOCKOUT_LINES := {
 	"landing": "Hip replacement incoming!",
 	"flip": "Topsy-turvy!",
 	"bail": "YEET!",
-	"snag": "Lost his grip!",
+	"snag": "Lost grip!",
 	"punch": "Knuckle sandwich!",
 	"kick": "Booted off!",
 	"can": "Souped!",
@@ -91,19 +96,28 @@ const KNOCKOUT_LINES := {
 }
 
 const LIMB_LINES := {
-	"Arm": ["There goes his arm!", "Armed and... not anymore!", "Who needs two arms?"],
+	"Arm": ["There goes an arm!", "Armed and... not anymore!", "Who needs two arms?"],
 	"ForeArm": ["Lost a hand!", "Hand's off!", "Need a hand?"],
-	"UpLeg": ["Leg's gone!", "Hopalong Fred!", "That leg was a rental!"],
+	"UpLeg": ["Leg's gone!", "One less pedal!", "That leg was a rental!"],
 	"Leg": ["Lost a leg!", "Shin-dig!", "Kneed for speed!"],
-	"Foot": ["Shoe and all!", "Footloose!", "Lost his footing!"],
-	"Head": ["Lost his head!", "Heads up!", "Head over wheels!"],
-	"Spine1": ["Cut in half!", "Waist not, want not!", "Half the man he used to be!"],
+	"Foot": ["Shoe and all!", "Footloose!", "Lost a shoe!"],
+	"Head": ["Mind your head!", "Heads up!", "Head over wheels!"],
+	"Spine1": ["Cut in half!", "Waist not, want not!", "Half off!"],
 	"Half": ["Split down the middle!", "Two for the price of one!", "Halved!"],
 }
 
 
 func _ready() -> void:
 	add_to_group("race_manager")
+	if not demo:
+		_music = AudioStreamPlayer.new()
+		_music.name = "RaceMusic"
+		_music.bus = Sfx.MUSIC
+		var track := load("res://assets/audio/music/The Ringmaster's Escape.wav") as AudioStreamWAV
+		track.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		track.loop_end = roundi(track.get_length() * track.mix_rate)
+		_music.stream = track
+		add_child(_music)
 	for child in checkpoints_root.get_children():
 		if child is Checkpoint:
 			checkpoints.append(child)
@@ -126,7 +140,8 @@ func _ready() -> void:
 		s.lane = (i % cols - (in_row - 1) * 0.5) * lane_spacing
 		racers.append(s)
 		s.vehicle.rider_ejected.connect(_on_rider_ejected.bind(s))
-		s.vehicle.limb_lost.connect(_on_limb_lost.bind(s))
+		for occupant in s.vehicle.get_riders():
+			occupant.limb_lost.connect(_on_limb_lost.bind(s, occupant))
 		s.vehicle.locked = true
 	_start_race.call_deferred()
 
@@ -144,18 +159,48 @@ func _start_race() -> void:
 		return
 	for i in range(countdown_seconds, 0, -1):
 		message.emit(str(i))
-		Sfx.play("beep", null, -4.0, 0.0)
-		await get_tree().create_timer(1.0, false).timeout
-	message.emit("GO!")
-	Sfx.play("beep_go", null, -2.0, 0.0)
+		Sfx.play("grid_tick", null, -6.0, 0.0)
+		if i == 1:
+			var cue := create_tween()
+			cue.tween_property(self, "launch_progress", 1.0, 0.64)
+			await get_tree().create_timer(0.64, false).timeout
+			launch_window = true
+			# Sample the same window the HUD shows. A separate hold timer can
+			# round up by a physics tick and reject the first green frame.
+			_pedal_released = Input.get_action_strength("accelerate") < 0.65
+			await get_tree().create_timer(0.36, false).timeout
+		else:
+			await get_tree().create_timer(1.0, false).timeout
+	launch_window = false
+	var launch := _pedal_released and player.player_controlled and player.nitro_enabled \
+			and Input.get_action_strength("accelerate") >= 0.65 and not Input.is_action_pressed("brake")
+	message.emit("PERFECT START!" if launch else "GO!")
+	Sfx.play("grid_go", null, -5.0, 0.0)
+	_music.play()
 	started = true
 	for s in racers:
 		s.vehicle.locked = false
+	if launch:
+		player.add_boost(0.8)
 
 
 func _physics_process(delta: float) -> void:
-	if started and not _state(player).finished:
+	if launch_window and Input.get_action_strength("accelerate") < 0.65:
+		_pedal_released = true
+	var real_delta := delta / maxf(Engine.time_scale, 0.01)
+	_since_killcam += real_delta
+	if _slowmo_left > 0.0:
+		_slowmo_left -= real_delta
+		if _slowmo_left <= 0.0:
+			Engine.time_scale = 1.0
+	# Freeze each driver's time at the line. Keep the clock running for
+	# the rest of the field while the player looks at the results.
+	if started and _finish_order.size() < racers.size():
 		race_time += delta
+		if _music and not player.finished:
+			# Let the hit and the cutaway sound through without changing tempo.
+			var duck := -9.0 if _slowmo_left > 0.0 else 0.0
+			_music.volume_db = move_toward(_music.volume_db, duck, real_delta * (65.0 if duck < 0.0 else 20.0))
 	for s in racers:
 		if s.respawn_timer >= 0.0:
 			s.respawn_timer -= delta
@@ -203,7 +248,10 @@ func progress_of(vehicle: DerbyVehicle) -> float:
 	var s := _state(vehicle)
 	if s == null or checkpoints.is_empty():
 		return 0.0
-	return _progress(s) / checkpoints.size()
+	if s.finished:
+		return 1.0 if point_to_point else float(laps_to_win)
+	var sections := checkpoints.size() - 1 if point_to_point else checkpoints.size()
+	return _progress(s) / maxi(sections, 1)
 
 
 func _progress(s: RacerState) -> float:
@@ -245,6 +293,8 @@ func _update_stuck(delta: float) -> void:
 
 
 func _respawn(s: RacerState) -> void:
+	if s.vehicle == player and not demo:
+		end_slowmo()
 	s.respawn_timer = -1.0
 	s.stuck = 0.0
 	if checkpoints.is_empty():
@@ -277,12 +327,12 @@ func _on_rider_ejected(reason: String, s: RacerState) -> void:
 		s.respawn_timer = auto_respawn_delay
 
 
-func _on_limb_lost(limb: String, s: RacerState) -> void:
-	if demo:
+func _on_limb_lost(limb: String, s: RacerState, occupant: DerbyDriver) -> void:
+	if demo or player_finished():
 		return # The title screen's director camera does its own thing.
 	# Only make a fuss when it's the player's limb, or the player tore it off.
 	var by_player := false
-	var d := s.vehicle.rider as FredDriver
+	var d := occupant as FredDriver
 	if d and is_instance_valid(player) and d.blame() == player:
 		by_player = true
 	if s.vehicle != player and not by_player:
@@ -296,22 +346,36 @@ func _on_limb_lost(limb: String, s: RacerState) -> void:
 	# Brief slow-mo action cam on the flying limb, as often as the player's
 	# killcam setting allows.
 	var level: Dictionary = GameManager.KILLCAM_LEVELS[clampi(int(GameManager.setting("killcam")), 0, GameManager.KILLCAM_LEVELS.size() - 1)]
-	var now := Time.get_ticks_msec() / 1000.0
-	if randf() >= level["chance"] or now - _last_killcam < level["cooldown"]:
+	if player.global_position.distance_to(s.vehicle.global_position) > limb_cam_range:
+		return
+	if limb_slowmo_seconds <= 0.0 or randf() >= level["chance"] or _since_killcam < level["cooldown"]:
 		return
 	var cam := get_viewport().get_camera_3d()
-	var node: Node3D = s.vehicle.rider.get_limb_node(limb) if s.vehicle.rider else null
+	var node := occupant.get_limb_node(limb)
 	if cam and cam.has_method("action_shot") and node and not cam.in_action_shot():
-		_last_killcam = now
-		cam.action_shot(node, limb_slowmo_seconds)
+		_since_killcam = 0.0
+		cam.action_shot(node, limb_slowmo_seconds, s.vehicle)
+		Sfx.play("cutaway", null, -5.0, 0.02)
 		_slowmo(limb_slowmo, limb_slowmo_seconds)
 
 
 func _slowmo(scale: float, seconds: float) -> void:
-	if scale <= 0.0:
+	if scale <= 0.0 or seconds <= 0.0:
 		return
-	Engine.time_scale = scale
-	get_tree().create_timer(seconds, true, false, true).timeout.connect(func(): Engine.time_scale = 1.0)
+	# A knockout and a dismemberment can happen on the same tick. Keep
+	# a single pause-aware clock so one never cuts the other short.
+	Engine.time_scale = minf(Engine.time_scale, scale)
+	_slowmo_left = maxf(_slowmo_left, seconds)
+
+
+func end_slowmo() -> void:
+	if _slowmo_left > 0.0:
+		Engine.time_scale = 1.0
+		_slowmo_left = 0.0
+
+
+func _exit_tree() -> void:
+	end_slowmo()
 
 
 func _on_checkpoint(cp: Checkpoint, v: DerbyVehicle) -> void:
@@ -338,6 +402,8 @@ func _on_checkpoint(cp: Checkpoint, v: DerbyVehicle) -> void:
 
 
 func _finish(s: RacerState) -> void:
+	if s.finished:
+		return
 	var v := s.vehicle
 	s.finished = true
 	s.finish_time = race_time
@@ -345,6 +411,11 @@ func _finish(s: RacerState) -> void:
 	v.finish_race()
 	var place := _finish_order.size()
 	if v == player:
+		end_slowmo()
+		if _music:
+			var fade := create_tween()
+			fade.tween_property(_music, "volume_db", -45.0, 0.75)
+			fade.tween_callback(_music.stop)
 		Sfx.play("fanfare", null, -2.0, 0.0)
 		race_finished.emit(place, race_time)
 	else:

@@ -22,6 +22,7 @@ var _time := 0.0
 
 
 func _ready() -> void:
+	add_to_group("road_hazards")
 	_build()
 	var hum := Sfx.make_loop("saw_loop", self, -8.0, 4.0)
 	if hum:

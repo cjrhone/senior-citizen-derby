@@ -38,6 +38,7 @@ var _base_fov := 60.0
 var _want_fov := 60.0
 var _noise_t := 0.0
 var _last_incident := -100000
+var _incident_limb: Node3D
 
 
 func _ready() -> void:
@@ -53,7 +54,7 @@ func _setup() -> void:
 			continue
 		racers.append(v)
 		v.rider_ejected.connect(func(_reason): _incident(v))
-		v.limb_lost.connect(func(_limb): _incident(v))
+		v.limb_lost.connect(func(limb): _incident(v, v.rider.get_limb_node(limb) if v.rider else null))
 	if not racers.is_empty():
 		target = racers[0]
 		_start_shot("wide", target)
@@ -235,6 +236,8 @@ func _aim() -> void:
 ## The point the shot is about: the racer's chest, or their ragdoll once
 ## they've come off.
 func _subject() -> Vector3:
+	if shot == "incident" and is_instance_valid(_incident_limb):
+		return _incident_limb.global_position
 	if target.rider and not target.rider.is_seated():
 		var body := target.rider.get_focus_body()
 		if is_instance_valid(body):
@@ -273,12 +276,14 @@ func _shot_went_stale() -> bool:
 
 
 ## Somebody wiped out or lost a limb: cut straight to them in slow-mo.
-func _incident(v: DerbyVehicle) -> void:
+func _incident(v: DerbyVehicle, limb: Node3D = null) -> void:
 	var now := Time.get_ticks_msec()
 	if now - _last_incident < 6000 or racers.is_empty():
 		return
 	_last_incident = now
-	_start_shot("incident", v, incident_seconds)
+	_incident_limb = limb
+	if not _start_shot("incident", v, incident_seconds):
+		return
 	if incident_slowmo < 1.0:
 		Engine.time_scale = incident_slowmo
 		get_tree().create_timer(incident_seconds * 0.6, true, false, true).timeout.connect(

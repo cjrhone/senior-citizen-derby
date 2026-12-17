@@ -135,7 +135,7 @@ func _flash(i: int) -> void:
 		return
 	var mi := _stripes[i]
 	mi.material_override = _flash_mat
-	Sfx.play("item_tick", null, -6.0, 0.0)
+	Sfx.play("checkpoint", null, -10.0, 0.0)
 	get_tree().create_timer(1.2).timeout.connect(func():
 		if is_instance_valid(mi):
 			mi.material_override = _stripe_mat)

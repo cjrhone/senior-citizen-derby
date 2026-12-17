@@ -11,6 +11,7 @@ render_mode cull_disabled;
 uniform vec4 albedo : source_color = vec4(1.0);
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap;
 uniform bool use_tex = false;
+uniform bool use_vertex_color = false;
 uniform vec4 tint = vec4(0.0);
 uniform vec4 gore : source_color = vec4(0.62, 0.03, 0.04, 1.0);
 uniform vec3 plane_point;
@@ -25,6 +26,9 @@ void fragment() {
 	}
 	if (FRONT_FACING) {
 		vec4 c = albedo;
+		if (use_vertex_color) {
+			c *= COLOR;
+		}
 		if (use_tex) {
 			c *= texture(albedo_tex, UV);
 		}
@@ -118,6 +122,7 @@ func _clip_meshes() -> void:
 			if src_mat is BaseMaterial3D:
 				var b := src_mat as BaseMaterial3D
 				m.set_shader_parameter("albedo", b.albedo_color)
+				m.set_shader_parameter("use_vertex_color", b.vertex_color_use_as_albedo)
 				if b.albedo_texture:
 					m.set_shader_parameter("albedo_tex", b.albedo_texture)
 					m.set_shader_parameter("use_tex", true)
