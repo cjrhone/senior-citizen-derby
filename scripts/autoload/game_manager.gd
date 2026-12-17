@@ -17,8 +17,104 @@ const SELECT_SCENE := "res://scenes/ui/character_select.tscn"
 const RACE_SCENE := "res://scenes/race/race.tscn"
 const SLOW_RACE_SCENE := "res://scenes/race/slow_race.tscn"
 
-## Picked on the title screen's mode menu: "race" or "slow".
+const HUB_SCENE := "res://scenes/adventure/hub.tscn"
+
+## Picked on the title screen's mode menu: "story", "race" or "slow".
 var mode := "race"
+
+# --- Adventure (Story mode) ---------------------------------------------------
+signal tokens_changed
+
+const ADVENTURE_PATH := "user://adventure.cfg"
+## The doors around the Sunny Acres hub (scenes/adventure/hub.tscn). Each
+## leads to a race; finishing 1st earns that door's bingo token. "needs" is
+## how many tokens open the door. An empty "scene" means not built yet.
+const ADVENTURE_TRACKS := [
+	{"id": "dog_park", "name": "Dog Park", "scene": RACE_SCENE, "needs": 0,
+		"blurb": "3 laps round the dog park"},
+	{"id": "hallway", "name": "East Wing Hallway", "scene": SLOW_RACE_SCENE, "needs": 1,
+		"blurb": "The slow race to dinner"},
+	{"id": "cafeteria", "name": "Cafeteria", "scene": "", "needs": 2,
+		"blurb": "Coming soon"},
+	{"id": "pool", "name": "Pool Deck", "scene": "", "needs": 3,
+		"blurb": "Coming soon"},
+]
+## The adventure door the player drove through ("" while in the hub).
+var story_track := ""
+## The door the player last came back through, so the hub can put them
+## outside it.
+var story_last_track := ""
+## Set when the last race earned a new token, for the hub to celebrate.
+var story_new_token := false
+## Track ids whose bingo token has been won.
+var bingo_tokens := {}
+
+
+func adventure_track(id: String) -> Dictionary:
+	for t in ADVENTURE_TRACKS:
+		if t["id"] == id:
+			return t
+	return {}
+
+
+func token_count() -> int:
+	return bingo_tokens.size()
+
+
+func has_token(id: String) -> bool:
+	return bingo_tokens.has(id)
+
+
+## A door is open when it has a race behind it and enough tokens are held.
+func track_open(id: String) -> bool:
+	var t := adventure_track(id)
+	return not t.is_empty() and t["scene"] != "" and token_count() >= int(t["needs"])
+
+
+## Returns true if the token is new.
+func award_token(id: String) -> bool:
+	if id == "" or bingo_tokens.has(id):
+		return false
+	bingo_tokens[id] = true
+	story_new_token = true
+	save_adventure()
+	tokens_changed.emit()
+	return true
+
+
+func enter_track(id: String) -> void:
+	if not track_open(id):
+		return
+	story_track = id
+	go_to(adventure_track(id)["scene"])
+
+
+func return_to_hub() -> void:
+	story_last_track = story_track
+	story_track = ""
+	go_to(HUB_SCENE)
+
+
+func reset_adventure() -> void:
+	bingo_tokens.clear()
+	save_adventure()
+	tokens_changed.emit()
+
+
+func save_adventure() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("adventure", "tokens", bingo_tokens.keys())
+	cfg.save(ADVENTURE_PATH)
+
+
+func load_adventure() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load(ADVENTURE_PATH) != OK:
+		return
+	bingo_tokens.clear()
+	for id in cfg.get_value("adventure", "tokens", []):
+		if not adventure_track(str(id)).is_empty():
+			bingo_tokens[str(id)] = true
 
 ## Everyone you can pick on the character select screen. "node" is the
 ## racer's node name in race.tscn. Portraits are optional: racers without
@@ -133,6 +229,7 @@ const ROSTER := [
 
 ## Who the player picked on the character select screen (a ROSTER id).
 var selected_character := "fred"
+var using_pad := false
 ## Snapshots of the 3D previews, by character id (see character_select.gd).
 var preview_portraits := {}
 
@@ -158,6 +255,10 @@ const SETTING_DEFAULTS := {
 	"cam_shake": 1.0, # x screen shake
 	"killcam": 2, # KILLCAM_LEVELS index: Sometimes
 	"wipeout_slowmo": true, # slow-mo when you get knocked off
+	"effects_volume": 0.85,
+	"motor_volume": 0.80,
+	"cue_volume": 0.90,
+	"music_volume": 0.45,
 }
 var settings := SETTING_DEFAULTS.duplicate()
 
@@ -196,7 +297,16 @@ func load_settings() -> void:
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	load_settings()
+	load_adventure()
+	Sfx.setup_mix()
+	settings_changed.connect(_update_mix)
+	_update_mix()
 	_add_item_action()
+	_add_standings_action()
+	# Godot's default focus directions include a pad, but the default
+	# accept/cancel bindings here are keyboard-only. Include GUI buttons.
+	_add_pad_binding("ui_accept", JOY_BUTTON_A)
+	_add_pad_binding("ui_cancel", JOY_BUTTON_B)
 	if start_fullscreen and not OS.has_feature("editor_hint") and DisplayServer.get_name() != "headless":
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 
@@ -217,6 +327,39 @@ func _add_item_action() -> void:
 	InputMap.action_add_event("use_item", pad)
 
 
+func _update_mix() -> void:
+	Sfx.set_gain(Sfx.WORLD, float(setting("effects_volume")))
+	Sfx.set_gain(Sfx.MOTORS, float(setting("motor_volume")))
+	Sfx.set_gain(Sfx.CUES, float(setting("cue_volume")))
+	Sfx.set_gain(Sfx.MUSIC, float(setting("music_volume")))
+
+
+func _add_pad_binding(action: StringName, index: JoyButton) -> void:
+	for event in InputMap.action_get_events(action):
+		if event is InputEventJoypadButton:
+			return
+	var button := InputEventJoypadButton.new()
+	button.button_index = index
+	InputMap.action_add_event(action, button)
+
+
+func _add_standings_action() -> void:
+	if InputMap.has_action("standings"):
+		return
+	InputMap.add_action("standings")
+	var key := InputEventKey.new()
+	key.physical_keycode = KEY_TAB
+	InputMap.action_add_event("standings", key)
+	_add_pad_binding("standings", JOY_BUTTON_LEFT_SHOULDER)
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.4):
+		using_pad = true
+	elif event is InputEventKey or event is InputEventMouseButton:
+		using_pad = false
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		var k := event as InputEventKey
@@ -229,9 +372,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if get_tree().paused and event is InputEventKey and event.pressed and (event as InputEventKey).keycode == KEY_Q:
 		go_to(TITLE_SCENE)
+	elif get_tree().paused and event.is_action_pressed("ui_cancel"):
+		set_paused(false)
+		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("pause"):
 		if race.player_finished():
-			go_to(SELECT_SCENE)
+			if mode == "story":
+				return_to_hub()
+			else:
+				go_to(SELECT_SCENE)
 		else:
 			set_paused(not get_tree().paused)
 
@@ -256,8 +405,11 @@ func go_to(scene_path: String) -> void:
 	get_tree().change_scene_to_file(scene_path)
 
 
-## The race scene for the current mode.
+## The scene that follows character select for the current mode (Story
+## starts in the Sunny Acres hub).
 func race_scene() -> String:
+	if mode == "story":
+		return HUB_SCENE
 	return SLOW_RACE_SCENE if mode == "slow" else RACE_SCENE
 
 
@@ -268,9 +420,27 @@ func character(id: String = selected_character) -> Dictionary:
 	return ROSTER[0]
 
 
-## Portrait for the HUD: the character's own art, else the preview snapshot.
+## The concept gallery doubles as a portrait atlas for the roster and HUD.
+const PORTRAITS := {
+	"fred": Rect2(78, 160, 166, 166), "gail": Rect2(342, 165, 160, 160),
+	"gary": Rect2(582, 173, 147, 147), "stan": Rect2(806, 174, 167, 167),
+	"wilma": Rect2(1034, 169, 162, 162), "golf": Rect2(1322, 205, 142, 142),
+	"sid": Rect2(51, 673, 157, 157), "clyde": Rect2(336, 666, 160, 160),
+	"elaine": Rect2(539, 645, 160, 160), "merle": Rect2(789, 694, 150, 150),
+	"cyril": Rect2(1070, 674, 154, 154), "doppel": Rect2(1288, 674, 168, 168),
+}
+
+
 func portrait_for(id: String, victory := false) -> Texture2D:
 	var c := character(id)
+	if PORTRAITS.has(id) and not (victory and c.has("victory")):
+		if not preview_portraits.has(id):
+			var face := AtlasTexture.new()
+			face.atlas = load("res://assets/ui/portraits/cast.png")
+			face.region = PORTRAITS[id]
+			face.filter_clip = true
+			preview_portraits[id] = face
+		return preview_portraits[id]
 	var key := "victory" if victory and c.has("victory") else "portrait"
 	if c.has(key) and ResourceLoader.exists(c[key]):
 		return load(c[key])

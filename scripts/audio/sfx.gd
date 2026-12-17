@@ -5,8 +5,36 @@ extends RefCounted
 ## as <name>.wav, so swapping in better sounds is just replacing files.
 
 const DIR := "res://assets/sfx/"
+const WORLD := &"Race FX"
+const CUES := &"Game cues"
+const MOTORS := &"Vehicle loops"
+const MUSIC := &"Race music"
 
 static var _cache := {}
+static var _pitch := RandomNumberGenerator.new()
+
+
+static func setup_mix() -> void:
+	if AudioServer.get_bus_index(WORLD) >= 0:
+		return
+	# Catch stacked crashes without squashing the quietest positional cues.
+	for bus in [&"Derby", WORLD, CUES, MOTORS, MUSIC]:
+		AudioServer.add_bus()
+		var index := AudioServer.bus_count - 1
+		AudioServer.set_bus_name(index, bus)
+		if bus == &"Derby":
+			var limiter := AudioEffectLimiter.new()
+			limiter.ceiling_db = -1.5
+			AudioServer.add_bus_effect(index, limiter)
+		else:
+			AudioServer.set_bus_send(index, &"Derby")
+
+
+static func set_gain(bus: StringName, gain: float) -> void:
+	var index := AudioServer.get_bus_index(bus)
+	if index >= 0:
+		AudioServer.set_bus_mute(index, gain <= 0.0)
+		AudioServer.set_bus_volume_db(index, linear_to_db(clampf(gain, 0.001, 1.0)))
 
 
 static func get_stream(sound: String, looping := false) -> AudioStream:
@@ -40,8 +68,10 @@ static func play(sound: String, at: Variant = null, volume_db := 0.0, pitch_jitt
 		var p3 := AudioStreamPlayer3D.new()
 		p3.stream = stream
 		p3.volume_db = volume_db
-		p3.unit_size = 10.0
-		p3.pitch_scale = 1.0 + randf_range(-pitch_jitter, pitch_jitter)
+		p3.unit_size = 7.0
+		p3.max_distance = 40.0
+		p3.bus = WORLD
+		p3.pitch_scale = 1.0 + _pitch.randf_range(-pitch_jitter, pitch_jitter)
 		tree.root.add_child(p3)
 		p3.global_position = at
 		p3.finished.connect(p3.queue_free)
@@ -51,7 +81,8 @@ static func play(sound: String, at: Variant = null, volume_db := 0.0, pitch_jitt
 		var p2 := AudioStreamPlayer.new()
 		p2.stream = stream
 		p2.volume_db = volume_db
-		p2.pitch_scale = 1.0 + randf_range(-pitch_jitter, pitch_jitter)
+		p2.bus = CUES
+		p2.pitch_scale = 1.0 + _pitch.randf_range(-pitch_jitter, pitch_jitter)
 		tree.root.add_child(p2)
 		p2.finished.connect(p2.queue_free)
 		p2.play()
@@ -66,5 +97,7 @@ static func make_loop(sound: String, parent: Node3D, volume_db := 0.0, unit_size
 	p.stream = get_stream(sound, true)
 	p.volume_db = volume_db
 	p.unit_size = unit_size
+	p.max_distance = 32.0
+	p.bus = WORLD
 	parent.add_child(p)
 	return p
