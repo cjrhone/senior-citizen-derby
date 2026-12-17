@@ -108,7 +108,7 @@ func _on_body_entered(body: Node) -> void:
 	_visual.visible = false
 	set_deferred("monitoring", false)
 	if v.player_controlled:
-		Sfx.play("item_tick" if counted else "box_pop", global_position, -2.0 if counted else -10.0, 0.0)
+		Sfx.play("candy_pickup" if counted else "box_pop", null, -8.0 if counted else -12.0, 0.0)
 	_pop_fx(_visual.get_child(0).material_override.albedo_color)
 
 

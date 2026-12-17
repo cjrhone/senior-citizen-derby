@@ -11,7 +11,7 @@ const RUN_OVER := preload("res://scripts/race/run_over.gd")
 
 ## Set by the title screen before adding this scene.
 @export var demo := false
-## Slow Race: boosters off and everyone at quarter speed.
+## Slow Race: everyone at quarter speed, including boosts.
 @export var slow_race := false
 @export var slow_speed_mult := 0.25
 ## How many racers line up each race. The scene holds the whole roster; the
@@ -76,6 +76,9 @@ func _enter_tree() -> void:
 	else:
 		if cam:
 			cam.vehicle = hero
+			var decor := get_node_or_null("Track/Decor") as Node3D
+			if decor and decor.has_method("camera_volume"):
+				cam.confine_to(decor, decor.camera_volume())
 		if hud:
 			hud.character_id = pick["id"]
 

@@ -229,6 +229,7 @@ const ROSTER := [
 
 ## Who the player picked on the character select screen (a ROSTER id).
 var selected_character := "fred"
+var using_pad := false
 ## Snapshots of the 3D previews, by character id (see character_select.gd).
 var preview_portraits := {}
 
@@ -254,6 +255,10 @@ const SETTING_DEFAULTS := {
 	"cam_shake": 1.0, # x screen shake
 	"killcam": 2, # KILLCAM_LEVELS index: Sometimes
 	"wipeout_slowmo": true, # slow-mo when you get knocked off
+	"effects_volume": 0.85,
+	"motor_volume": 0.80,
+	"cue_volume": 0.90,
+	"music_volume": 0.45,
 }
 var settings := SETTING_DEFAULTS.duplicate()
 
@@ -293,7 +298,15 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	load_settings()
 	load_adventure()
+	Sfx.setup_mix()
+	settings_changed.connect(_update_mix)
+	_update_mix()
 	_add_item_action()
+	_add_standings_action()
+	# Godot's default focus directions include a pad, but the default
+	# accept/cancel bindings here are keyboard-only. Include GUI buttons.
+	_add_pad_binding("ui_accept", JOY_BUTTON_A)
+	_add_pad_binding("ui_cancel", JOY_BUTTON_B)
 	if start_fullscreen and not OS.has_feature("editor_hint") and DisplayServer.get_name() != "headless":
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 
@@ -314,6 +327,39 @@ func _add_item_action() -> void:
 	InputMap.action_add_event("use_item", pad)
 
 
+func _update_mix() -> void:
+	Sfx.set_gain(Sfx.WORLD, float(setting("effects_volume")))
+	Sfx.set_gain(Sfx.MOTORS, float(setting("motor_volume")))
+	Sfx.set_gain(Sfx.CUES, float(setting("cue_volume")))
+	Sfx.set_gain(Sfx.MUSIC, float(setting("music_volume")))
+
+
+func _add_pad_binding(action: StringName, index: JoyButton) -> void:
+	for event in InputMap.action_get_events(action):
+		if event is InputEventJoypadButton:
+			return
+	var button := InputEventJoypadButton.new()
+	button.button_index = index
+	InputMap.action_add_event(action, button)
+
+
+func _add_standings_action() -> void:
+	if InputMap.has_action("standings"):
+		return
+	InputMap.add_action("standings")
+	var key := InputEventKey.new()
+	key.physical_keycode = KEY_TAB
+	InputMap.action_add_event("standings", key)
+	_add_pad_binding("standings", JOY_BUTTON_LEFT_SHOULDER)
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.4):
+		using_pad = true
+	elif event is InputEventKey or event is InputEventMouseButton:
+		using_pad = false
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		var k := event as InputEventKey
@@ -326,6 +372,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if get_tree().paused and event is InputEventKey and event.pressed and (event as InputEventKey).keycode == KEY_Q:
 		go_to(TITLE_SCENE)
+	elif get_tree().paused and event.is_action_pressed("ui_cancel"):
+		set_paused(false)
+		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("pause"):
 		if race.player_finished():
 			if mode == "story":
@@ -371,9 +420,27 @@ func character(id: String = selected_character) -> Dictionary:
 	return ROSTER[0]
 
 
-## Portrait for the HUD: the character's own art, else the preview snapshot.
+## The concept gallery doubles as a portrait atlas for the roster and HUD.
+const PORTRAITS := {
+	"fred": Rect2(78, 160, 166, 166), "gail": Rect2(342, 165, 160, 160),
+	"gary": Rect2(582, 173, 147, 147), "stan": Rect2(806, 174, 167, 167),
+	"wilma": Rect2(1034, 169, 162, 162), "golf": Rect2(1322, 205, 142, 142),
+	"sid": Rect2(51, 673, 157, 157), "clyde": Rect2(336, 666, 160, 160),
+	"elaine": Rect2(539, 645, 160, 160), "merle": Rect2(789, 694, 150, 150),
+	"cyril": Rect2(1070, 674, 154, 154), "doppel": Rect2(1288, 674, 168, 168),
+}
+
+
 func portrait_for(id: String, victory := false) -> Texture2D:
 	var c := character(id)
+	if PORTRAITS.has(id) and not (victory and c.has("victory")):
+		if not preview_portraits.has(id):
+			var face := AtlasTexture.new()
+			face.atlas = load("res://assets/ui/portraits/cast.png")
+			face.region = PORTRAITS[id]
+			face.filter_clip = true
+			preview_portraits[id] = face
+		return preview_portraits[id]
 	var key := "victory" if victory and c.has("victory") else "portrait"
 	if c.has(key) and ResourceLoader.exists(c[key]):
 		return load(c[key])
