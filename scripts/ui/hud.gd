@@ -165,6 +165,16 @@ func _show_results(place: int, time: float) -> void:
 		victory_portrait.texture = defeat_texture
 		victory_portrait.modulate = Color(0.7, 0.7, 0.75)
 	victory_detail.text = "%s place · %s" % [RaceManager.ordinal(place), RaceManager.format_time(time)]
+	if GameManager.mode == "story":
+		# Adventure: 1st place earns this door's bingo token.
+		var door: String = GameManager.adventure_track(GameManager.story_track).get("name", "")
+		if place == 1 and GameManager.award_token(GameManager.story_track):
+			victory_detail.text += "\nBINGO TOKEN EARNED! (%s)" % door
+		elif GameManager.has_token(GameManager.story_track):
+			victory_detail.text += "\nYou already hold the %s token" % door
+		else:
+			victory_detail.text += "\nFinish 1st to win the %s bingo token" % door
+		(victory_detail.get_parent().get_node("VictoryHint") as Label).text = "R: race again · Esc: back to Sunny Acres"
 	victory_screen.visible = true
 	victory_screen.modulate.a = 0.0
 	create_tween().tween_property(victory_screen, "modulate:a", 1.0, 0.6).set_delay(1.0)
@@ -454,7 +464,8 @@ func _build_pause_menu() -> void:
 	box.add_child(buttons)
 	for b in [["Resume", func(): GameManager.set_paused(false)],
 			["Reset to defaults", func(): GameManager.reset_settings(); _sync_options()],
-			["Quit to title", func(): GameManager.go_to(GameManager.TITLE_SCENE)]]:
+			["Back to Sunny Acres", func(): GameManager.return_to_hub()] if GameManager.mode == "story"
+				else ["Quit to title", func(): GameManager.go_to(GameManager.TITLE_SCENE)]]:
 		var btn := Button.new()
 		btn.text = b[0]
 		btn.add_theme_font_size_override("font_size", 26)

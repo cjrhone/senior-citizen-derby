@@ -276,3 +276,18 @@ Enter on the title screen opens **Choose your mode**:
 ## Pause menu and settings
 
 Esc pauses. The pause menu has camera distance, camera height, field of view, screen shake, **Limb killcam** (Off / Rare / Sometimes / Always) and **Wipeout slow-mo**, plus Resume, Reset to defaults and Quit to title. Settings are saved to `user://settings.cfg` (`GameManager.settings`, `setting()`, `set_setting()`). The killcam now defaults to Sometimes: a 50% chance per limb, at most once every 10 s (Rare is 25% and 20 s; see `GameManager.KILLCAM_LEVELS`).
+
+## Story mode: the Sunny Acres hub (early preview)
+
+Story on the mode menu goes to character select and then `scenes/adventure/hub.tscn`: the grounds of Sunny Acres, where you drive your racer around freely. `scripts/adventure/hub.gd` builds the whole place in code from placeholder boxes (lawn, paths, fountain, trees, ramps, the main building, balls and crates to smash) and borrows the picked racer from race.tscn.
+
+Four doors stand round the grounds (`DOORS` in hub.gd for where, `GameManager.ADVENTURE_TRACKS` for what is behind them):
+
+| Door | Race | Opens with |
+|---|---|---|
+| Dog Park (east gate) | race.tscn | open from the start |
+| East Wing Hallway | slow_race.tscn | 1 bingo token |
+| Cafeteria | not built yet | (2 tokens) |
+| Pool Deck (west gate) | not built yet | (3 tokens) |
+
+Drive into an open door to race. Finishing 1st earns that door's **bingo token** (once per door); Esc on the results screen, or "Back to Sunny Acres" on the pause menu, returns you to the hub outside the door you used. Tokens are saved to `user://adventure.cfg` (`GameManager.bingo_tokens`, `award_token()`, `reset_adventure()`). In the hub, R puts you back on your ride and Esc returns to the title. To add an area, add an `ADVENTURE_TRACKS` entry with its scene and a `DOORS` entry with its position.

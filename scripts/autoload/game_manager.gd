@@ -17,8 +17,104 @@ const SELECT_SCENE := "res://scenes/ui/character_select.tscn"
 const RACE_SCENE := "res://scenes/race/race.tscn"
 const SLOW_RACE_SCENE := "res://scenes/race/slow_race.tscn"
 
-## Picked on the title screen's mode menu: "race" or "slow".
+const HUB_SCENE := "res://scenes/adventure/hub.tscn"
+
+## Picked on the title screen's mode menu: "story", "race" or "slow".
 var mode := "race"
+
+# --- Adventure (Story mode) ---------------------------------------------------
+signal tokens_changed
+
+const ADVENTURE_PATH := "user://adventure.cfg"
+## The doors around the Sunny Acres hub (scenes/adventure/hub.tscn). Each
+## leads to a race; finishing 1st earns that door's bingo token. "needs" is
+## how many tokens open the door. An empty "scene" means not built yet.
+const ADVENTURE_TRACKS := [
+	{"id": "dog_park", "name": "Dog Park", "scene": RACE_SCENE, "needs": 0,
+		"blurb": "3 laps round the dog park"},
+	{"id": "hallway", "name": "East Wing Hallway", "scene": SLOW_RACE_SCENE, "needs": 1,
+		"blurb": "The slow race to dinner"},
+	{"id": "cafeteria", "name": "Cafeteria", "scene": "", "needs": 2,
+		"blurb": "Coming soon"},
+	{"id": "pool", "name": "Pool Deck", "scene": "", "needs": 3,
+		"blurb": "Coming soon"},
+]
+## The adventure door the player drove through ("" while in the hub).
+var story_track := ""
+## The door the player last came back through, so the hub can put them
+## outside it.
+var story_last_track := ""
+## Set when the last race earned a new token, for the hub to celebrate.
+var story_new_token := false
+## Track ids whose bingo token has been won.
+var bingo_tokens := {}
+
+
+func adventure_track(id: String) -> Dictionary:
+	for t in ADVENTURE_TRACKS:
+		if t["id"] == id:
+			return t
+	return {}
+
+
+func token_count() -> int:
+	return bingo_tokens.size()
+
+
+func has_token(id: String) -> bool:
+	return bingo_tokens.has(id)
+
+
+## A door is open when it has a race behind it and enough tokens are held.
+func track_open(id: String) -> bool:
+	var t := adventure_track(id)
+	return not t.is_empty() and t["scene"] != "" and token_count() >= int(t["needs"])
+
+
+## Returns true if the token is new.
+func award_token(id: String) -> bool:
+	if id == "" or bingo_tokens.has(id):
+		return false
+	bingo_tokens[id] = true
+	story_new_token = true
+	save_adventure()
+	tokens_changed.emit()
+	return true
+
+
+func enter_track(id: String) -> void:
+	if not track_open(id):
+		return
+	story_track = id
+	go_to(adventure_track(id)["scene"])
+
+
+func return_to_hub() -> void:
+	story_last_track = story_track
+	story_track = ""
+	go_to(HUB_SCENE)
+
+
+func reset_adventure() -> void:
+	bingo_tokens.clear()
+	save_adventure()
+	tokens_changed.emit()
+
+
+func save_adventure() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("adventure", "tokens", bingo_tokens.keys())
+	cfg.save(ADVENTURE_PATH)
+
+
+func load_adventure() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load(ADVENTURE_PATH) != OK:
+		return
+	bingo_tokens.clear()
+	for id in cfg.get_value("adventure", "tokens", []):
+		if not adventure_track(str(id)).is_empty():
+			bingo_tokens[str(id)] = true
 
 ## Everyone you can pick on the character select screen. "node" is the
 ## racer's node name in race.tscn. Portraits are optional: racers without
@@ -196,6 +292,7 @@ func load_settings() -> void:
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	load_settings()
+	load_adventure()
 	_add_item_action()
 	if start_fullscreen and not OS.has_feature("editor_hint") and DisplayServer.get_name() != "headless":
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
@@ -231,7 +328,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		go_to(TITLE_SCENE)
 	elif event.is_action_pressed("pause"):
 		if race.player_finished():
-			go_to(SELECT_SCENE)
+			if mode == "story":
+				return_to_hub()
+			else:
+				go_to(SELECT_SCENE)
 		else:
 			set_paused(not get_tree().paused)
 
@@ -256,8 +356,11 @@ func go_to(scene_path: String) -> void:
 	get_tree().change_scene_to_file(scene_path)
 
 
-## The race scene for the current mode.
+## The scene that follows character select for the current mode (Story
+## starts in the Sunny Acres hub).
 func race_scene() -> String:
+	if mode == "story":
+		return HUB_SCENE
 	return SLOW_RACE_SCENE if mode == "slow" else RACE_SCENE
 
 

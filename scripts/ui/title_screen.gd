@@ -1,7 +1,7 @@
 extends Node
 ## Title screen: an endless all-AI race round the dog park, filmed by the
 ## director camera, with the logo on top. Enter / Space / A opens the mode
-## menu: Story (coming soon), Race, or Slow Race.
+## menu: Story (the Sunny Acres adventure hub), Race, or Slow Race.
 
 const RACE := preload("res://scenes/race/race.tscn")
 const DIRECTOR := preload("res://scripts/camera/director_camera.gd")
@@ -24,7 +24,7 @@ var _menu_buttons: Array[Button] = []
 var _menu_note: Label
 
 const MODES := [
-	{"id": "story", "title": "STORY", "blurb": "Coming soon", "color": Color(0.55, 0.55, 0.6)},
+	{"id": "story", "title": "STORY", "blurb": "Explore Sunny Acres and win bingo tokens (early preview)", "color": Color(0.6, 0.9, 0.5)},
 	{"id": "race", "title": "RACE", "blurb": "Pick your racer and tear round the dog park", "color": Color(1.0, 0.78, 0.12)},
 	{"id": "slow", "title": "SLOW RACE", "blurb": "No boosters, half speed, one long nursing-home hallway", "color": Color(0.45, 0.8, 1.0)},
 ]
@@ -193,7 +193,7 @@ func _open_menu() -> void:
 	var tw := create_tween().set_ignore_time_scale(true).set_parallel()
 	tw.tween_property(_menu, "modulate:a", 1.0, 0.18)
 	tw.tween_property(_menu, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	var pick := 2 if GameManager.mode == "slow" else 1
+	var pick := 2 if GameManager.mode == "slow" else (0 if GameManager.mode == "story" else 1)
 	_menu_buttons[pick].grab_focus()
 	Sfx.play("item_get", null, -6.0, 0.0)
 
@@ -205,19 +205,12 @@ func _close_menu() -> void:
 	get_viewport().gui_release_focus()
 
 
-func _pick_mode(id: String, b: Button) -> void:
+func _pick_mode(id: String, _b: Button) -> void:
 	if _leaving:
 		return
-	if id == "story":
-		# Not built yet: wobble the button.
-		Sfx.play("can_clank", null, -8.0, 0.1)
-		var tw := create_tween().set_ignore_time_scale(true)
-		var x := b.position.x
-		for k in 4:
-			tw.tween_property(b, "position:x", x + (12.0 if k % 2 == 0 else -12.0), 0.04)
-		tw.tween_property(b, "position:x", x, 0.04)
-		return
 	GameManager.mode = id
+	GameManager.story_track = ""
+	GameManager.story_last_track = ""
 	_leaving = true
 	Sfx.play("item_get", null, -4.0, 0.0)
 	var out := create_tween().set_ignore_time_scale(true)
