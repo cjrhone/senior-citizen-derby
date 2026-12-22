@@ -23,8 +23,6 @@ var _menu: Control
 var _menu_open := false
 var _menu_buttons: Array[Button] = []
 var _menu_note: Label
-var _art: TextureRect
-var _cover: ColorRect
 var _start: Control
 var _live: Control
 
@@ -55,7 +53,7 @@ func _build_ui() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(root)
 
-	# Lead with the capsule. After a few seconds the live director takes over.
+	# The logo and camera caption sit over the live race.
 	_live = Control.new()
 	root.add_child(_live)
 	_live.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -70,18 +68,6 @@ func _build_ui() -> void:
 	_caption.add_theme_color_override("font_outline_color", UI.INK)
 	_caption.add_theme_constant_override("outline_size", 10)
 
-	_cover = ColorRect.new()
-	_cover.color = UI.INK
-	_cover.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(_cover)
-	_art = TextureRect.new()
-	_art.texture = load("res://assets/ui/title.png")
-	_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_cover.add_child(_art)
 	_start = UI.plate(root, Rect2(-343, -159, 686, 101), UI.INK, UI.FOOT, 13, -0.15, true)
 	UI.stripes(_start, Vector2(25, 26), 49)
 	UI.stripes(_start, Vector2(626, 26), 49)
@@ -208,9 +194,6 @@ func _big_label(text: String, size: int, color: Color) -> Label:
 
 func _process(delta: float) -> void:
 	_t += delta / maxf(Engine.time_scale, 0.05) # keep the UI at normal speed in slow-mo
-	var phase := fmod(_t, 34.0)
-	_cover.modulate.a = 1.0 - smoothstep(9.0, 10.0, phase) + smoothstep(33.0, 34.0, phase)
-	_live.visible = _cover.modulate.a < 1.0
 	_prompt.modulate.a = 0.86 + 0.14 * sin(_t * 4.0)
 	_prompt.text = "PRESS A TO START" if GameManager.using_pad else "PRESS ENTER TO START"
 	_menu_note.text = "D-PAD    Choose       A    Select       B    Back" if GameManager.using_pad else "W / S    Choose       ENTER    Select       ESC    Back"
