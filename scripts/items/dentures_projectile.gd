@@ -57,7 +57,7 @@ func _physics_process(delta: float) -> void:
 	if _age > LIFETIME:
 		_fizzle()
 		return
-	if not _valid(target):
+	if not _valid_target():
 		target = null
 	var drv: FredDriver = (target.rider as FredDriver) if target else null
 	if drv:
@@ -78,8 +78,9 @@ func _physics_process(delta: float) -> void:
 	look_at(global_position + _dir, Vector3.UP)
 
 
-func _valid(v: DerbyVehicle) -> bool:
-	return is_instance_valid(v) and v.has_rider() and v.rider is FredDriver and not v.finished
+func _valid_target() -> bool:
+	# Don't pass a freed physics body through a typed function argument.
+	return is_instance_valid(target) and target.has_rider() and target.rider is FredDriver and not target.finished
 
 
 func _nearest_bone(drv: FredDriver) -> String:
@@ -96,7 +97,8 @@ func _nearest_bone(drv: FredDriver) -> String:
 
 
 func _start_bite(drv: FredDriver, bone: String) -> void:
-	drv.note_hit_by(owner_driver)
+	if is_instance_valid(owner_driver):
+		drv.note_hit_by(owner_driver)
 	if drv.absorb_hit():
 		_fizzle()
 		return
@@ -114,13 +116,13 @@ func _start_bite(drv: FredDriver, bone: String) -> void:
 	target.bite_escape = 0.0
 	target.take_damage(BITE_DAMAGE, "bite")
 	Sfx.play("chomp", global_position, 3.0, 0.1)
-	_tell(target, "DENTURES! Mash A / D!")
-	if owner_vehicle and owner_vehicle.player_controlled:
+	_tell(target, "DENTURES! SHAKE THEM OFF!")
+	if is_instance_valid(owner_vehicle) and owner_vehicle.player_controlled:
 		_tell(owner_vehicle, "Chomp! Got %s!" % target.racer_name)
 
 
 func _bite(delta: float) -> void:
-	var drv: FredDriver = (target.rider as FredDriver) if _valid(target) else null
+	var drv: FredDriver = (target.rider as FredDriver) if _valid_target() else null
 	if drv == null or drv._loose.has(_bone):
 		_release(false)
 		return
@@ -142,7 +144,8 @@ func _bite(delta: float) -> void:
 		_release(true)
 	elif _bite_t >= BITE_TIME:
 		target.bite_escape = -1.0
-		drv.note_hit_by(owner_driver)
+		if is_instance_valid(owner_driver):
+			drv.note_hit_by(owner_driver)
 		_tell(target, ["They took my arm... with TEETH!", "Gummed clean off!", "Who's dentures are these?!"].pick_random())
 		drv.sever(_bone)
 		Sfx.play("chomp", global_position, 4.0, 0.0)

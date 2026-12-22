@@ -17,7 +17,7 @@ Re-run after changing race.tscn so Slow Race keeps the same racers:
 import math
 import re
 
-LENGTH = 230.0   # start line (z=0) to the finish line
+LENGTH = 120.0   # start line (z=0) to the finish line
 HALF_W = 6.0     # hallway is 12 m wide
 HEIGHT = 4.5
 TAIL = 22.0      # dining hall past the finish
@@ -83,12 +83,12 @@ nodes.append('[node name="Decor" type="Node3D" parent="."]\nscript = ExtResource
 
 # Laundry carts parked along the walls: knock them about.
 nodes.append('[node name="Props" type="Node3D" parent="."]\n')
-for i, (x, z) in enumerate([(4.6, 28), (-4.8, 61), (4.4, 97), (-4.5, 133), (4.7, 171), (-4.6, 204)]):
+for i, (x, z) in enumerate([(4.6, 25), (-4.8, 46), (-4.5, 81), (4.4, 102)]):
     nodes.append(f'[node name="Laundry{i+1}" parent="Props" instance=ExtResource("crate")]\ntransform = {T(pos=(x, 0.45, z))}\n')
 
 nodes.append('[node name="ItemBoxes" type="Node3D" parent="."]\n')
 k = 0
-for z in (38.0, 92.0, 148.0, 196.0):
+for z in (24.0, 58.0, 94.0):
     for off in (-4.0, -2.0, 0.0, 2.0, 4.0):
         k += 1
         nodes.append(f'[node name="PillBox{k}" parent="ItemBoxes" instance=ExtResource("pillbox")]\ntransform = {T(pos=(off, 0.0, z))}\n')
@@ -96,11 +96,9 @@ for z in (38.0, 92.0, 148.0, 196.0):
 # Nurses at their posts along the walls: they chase, grab and drag racers
 # back until shaken off (scripts/hazards/nurse.gd).
 NURSES = [  # (x, z, scrubs rgb, hair rgb, name)
-    (5.2, 48.0, (0.42, 0.72, 0.78), (0.35, 0.22, 0.12), "Nurse Pam"),
-    (-5.2, 82.0, (0.92, 0.6, 0.72), (0.85, 0.75, 0.45), "Nurse Doris"),
-    (5.2, 120.0, (0.66, 0.58, 0.85), (0.15, 0.1, 0.08), "Nurse Bev"),
-    (-5.2, 158.0, (0.4, 0.55, 0.85), (0.6, 0.6, 0.6), "Nurse Agnes"),
-    (5.2, 186.0, (0.5, 0.78, 0.55), (0.55, 0.25, 0.12), "Nurse Wanda"),
+    (-5.2, 34.0, (0.42, 0.72, 0.78), (0.35, 0.22, 0.12), "Nurse Pam"),
+    (5.2, 62.0, (0.66, 0.58, 0.85), (0.15, 0.1, 0.08), "Nurse Bev"),
+    (5.2, 104.0, (0.5, 0.78, 0.55), (0.55, 0.25, 0.12), "Nurse Wanda"),
 ]
 nurse_nodes = ['[node name="Nurses" type="Node3D" parent="."]\n']
 for i, (x, z, sc, hc, nm) in enumerate(NURSES):
@@ -112,11 +110,11 @@ for i, (x, z, sc, hc, nm) in enumerate(NURSES):
 # Stair lift boosters on the wall rails, each carrying riders up and over a
 # parked laundry cart (scripts/props/stair_lift.gd).
 nodes.append('[node name="StairLifts" type="Node3D" parent="."]\n')
-for i, (x, z0_, side) in enumerate([(4.6, 17.0, 1), (-4.6, 122.0, -1), (4.6, 158.0, 1)]):
-    nodes.append(f'[node name="StairLift{i+1}" parent="StairLifts" instance=ExtResource("stairlift")]\ntransform = {T(pos=(x, 0.0, z0_))}\nlength = {20.0 if i == 2 else 22.0}\nwall_side = {float(side)}\n')
+for i, (x, z0_, side) in enumerate([(4.6, 14.0, 1), (-4.6, 70.0, -1)]):
+    nodes.append(f'[node name="StairLift{i+1}" parent="StairLifts" instance=ExtResource("stairlift")]\ntransform = {T(pos=(x, 0.0, z0_))}\nlength = 22.0\nwall_side = {float(side)}\n')
 
 nodes.append('[node name="Checkpoints" type="Node3D" parent="."]\n')
-gates = [0.0, 58.0, 116.0, 174.0, LENGTH]
+gates = [0.0, LENGTH * 0.25, LENGTH * 0.5, LENGTH * 0.75, LENGTH]
 for idx, z in enumerate(gates):
     nodes.append(f'[node name="Checkpoint{idx}" parent="Checkpoints" instance=ExtResource("checkpoint")]\ntransform = {T(yaw(0), (0, 0, z))}\nindex = {idx}\n')
 nodes.append('[node name="RacingLine" type="Path3D" parent="."]\ncurve = SubResource("RacingCurve")\n')

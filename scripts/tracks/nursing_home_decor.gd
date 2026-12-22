@@ -5,7 +5,7 @@ extends Node3D
 ## "DINNER IS SERVED" finish. Purely visual: the collision lives in
 ## nursing_home.tscn (tools/build_nursing_home.py).
 
-@export var length := 230.0
+@export var length := 120.0
 @export var half_width := 6.0
 @export var height := 4.5
 @export var head := 10.0
@@ -15,6 +15,14 @@ var _rng := RandomNumberGenerator.new()
 var _flicker: Array[OmniLight3D] = []
 var _flicker_panels: Array[StandardMaterial3D] = []
 var _t := 0.0
+
+
+## In local space so the whole track can be moved or rotated. Leave room
+## for rails, the camera near plane and the hanging signs above the lane.
+func camera_volume() -> AABB:
+	var low := Vector3(-half_width + 0.55, 0.35, -head + 0.5)
+	var high := Vector3(half_width - 0.55, height - 1.5, length + tail - 0.5)
+	return AABB(low, high - low)
 
 
 func _ready() -> void:

@@ -93,14 +93,3 @@ for k, at in enumerate((0.0, 0.13, 0.26)):
     x[i:] += click * 1.0 + knock * 0.6
 save("chomp", x, 0.55)
 
-# Airhorn: a brassy two-note honk that swells for about a second.
-n = int(SR * 1.25)
-tt = np.arange(n) / SR
-env = np.clip(tt / 0.9, 0, 1) ** 1.5 * np.clip((1.25 - tt) / 0.08, 0, 1)
-vib = 1 + 0.006 * np.sin(2 * np.pi * 6 * tt)
-x = np.zeros(n)
-for hz in (415.0, 523.0, 622.0):
-    ph = np.cumsum(hz * vib / SR)
-    x += (2 * (ph % 1.0) - 1) * 0.5  # sawtooth
-x = np.tanh(x * 1.5) * env
-save("airhorn", x, 0.6)

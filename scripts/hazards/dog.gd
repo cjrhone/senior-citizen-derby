@@ -57,6 +57,7 @@ var _mouth: Marker3D
 
 
 func _ready() -> void:
+	add_to_group("road_hazards")
 	home = global_position
 	home.y = 0.0
 	collision_layer = 0

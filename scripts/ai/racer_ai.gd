@@ -15,7 +15,16 @@ extends Node
 @export var rubber_band := 0.5
 ## How keen the AI is to drift into corners (and get the drift boost).
 @export var nitro_chance := 0.8
-var _drift_hold := 1.0
+var _drift_turn := 0.0
+var _drift_cooldown := 0.0
+var _lane := 0.0
+var _desired_lane := 0.0
+var _preferred_lane := 0.0
+var _look_timer := 0.0
+var _traffic := false
+var _bend := 0.0
+var _length := 0.0
+var _sprint := false
 
 @onready var vehicle: DerbyVehicle = get_parent()
 
@@ -35,6 +44,27 @@ func _ready() -> void:
 		await vehicle.ready
 	_base_top_speed = vehicle.top_speed_kmh * skill
 	vehicle.top_speed_kmh = _base_top_speed
+	vehicle.respawned.connect(_reset)
+	if racing_line and racing_line.curve:
+		_length = racing_line.curve.get_baked_length()
+		_sprint = racing_line.curve.sample_baked(0).distance_to(racing_line.curve.sample_baked(_length)) > 0.5
+	_preferred_lane = float((vehicle.get_index() * 3) % 5 - 2) * (0.92 if _sprint else 1.3)
+
+
+func _reset() -> void:
+	_reverse_time = 0.0
+	_stuck_time = 0.0
+	_drift_turn = 0.0
+	vehicle.input_drift = false
+	vehicle.input_brake = 0.0
+	vehicle.input_steer = 0.0
+	vehicle.input_throttle = 0.0
+	# Hold the grid lane through the launch, then stagger traffic checks.
+	_look_timer = (2.0 if _sprint else 0.65) + 0.017 * (vehicle.get_index() % 11)
+	if racing_line and _length > 0.0:
+		var s := racing_line.curve.get_closest_offset(racing_line.to_local(vehicle.global_position))
+		_lane = (vehicle.global_position - _point(s)).dot(vehicle.global_basis.x)
+		_desired_lane = _lane
 
 
 func _rubber_band() -> void:
@@ -46,61 +76,137 @@ func _rubber_band() -> void:
 	vehicle.top_speed_kmh = _base_top_speed * (1.0 + clampf(gap * rubber_band, -0.15, 0.15))
 
 
+func _point(distance: float) -> Vector3:
+	var s := clampf(distance, 0.0, _length) if _sprint else fposmod(distance, _length)
+	return racing_line.to_global(racing_line.curve.sample_baked(s, true))
+
+
+func _tangent(s: float) -> Vector3:
+	var dir := _point(s + 1.8) - _point(s - 1.8)
+	dir.y = 0.0
+	return dir.normalized()
+
+
 func _physics_process(delta: float) -> void:
-	if racing_line == null or not vehicle.has_rider():
+	if _length <= 0.0 or vehicle.locked or vehicle.finished or not vehicle.has_rider():
 		return
 	_rubber_band()
-	var curve := racing_line.curve
-	var length := curve.get_baked_length()
-	var local := racing_line.to_local(vehicle.global_position)
-	var offset := curve.get_closest_offset(local)
-	var target := racing_line.to_global(curve.sample_baked(fmod(offset + look_ahead, length), true))
+	var offset := racing_line.curve.get_closest_offset(racing_line.to_local(vehicle.global_position))
+	var speed := maxf(vehicle.forward_speed(), 0.0)
+	# Slow carts need a close target for precise passing. Fast ones need
+	# time to line up a turn, especially while boosted.
+	var aim := look_ahead * clampf(0.55 + speed * 0.07, 0.58, 1.55)
+	var heading := _tangent(offset)
+	var exit := _tangent(offset + aim)
+	_bend = heading.signed_angle_to(_tangent(offset + aim * 1.75), Vector3.UP)
+	_look_timer -= delta
+	if _look_timer <= 0.0:
+		_look_timer = 0.18
+		_choose_lane(heading, _point(offset), aim, speed)
+	_lane = move_toward(_lane, _desired_lane, delta * clampf(speed * 0.65, 1.3, 4.4))
+	var target := _point(offset + aim) + Vector3.UP.cross(exit) * _lane
 	var to := target - vehicle.global_position
 	to.y = 0.0
 	var fwd := vehicle.global_basis.z
 	fwd.y = 0.0
-	var angle := fwd.signed_angle_to(to, Vector3.UP) # + = target is to the left
+	var angle := fwd.signed_angle_to(to, Vector3.UP)
+	if _recover(delta, angle):
+		return
 
-	vehicle.input_steer = clampf(angle * 2.5, -1.0, 1.0)
-	vehicle.input_throttle = 1.0 if absf(angle) < 0.5 else 0.6
+	# Ease off before the apex. Only use the brake when well over target
+	# speed or facing away from the course, so we don't reverse on a bend.
+	var turn := clampf(absf(_bend) / 1.25, 0.0, 1.0)
+	var cruise := vehicle.top_speed_kmh * vehicle.speed_mult * vehicle.candy_mult() / 3.6
+	var limit := cruise * (1.0 - turn * vehicle.turn_in_seconds)
+	if _traffic and not _sprint:
+		limit *= 0.80
+	if absf(angle) > 0.8:
+		limit *= 0.64
 	vehicle.input_brake = 0.0
-
-	# Drift through corners, let go on the way out for the boost.
+	vehicle.input_throttle = clampf((limit - speed) * 2.0 + 0.45, 0.0, 1.0)
+	if not _sprint and speed > maxf(limit * 1.32, 1.4) and (absf(angle) > 0.62 or _traffic):
+		vehicle.input_brake = 0.40
+		vehicle.input_throttle = 0.0
+	var steer := clampf(angle * 2.05, -1.0, 1.0)
+	_drift_cooldown = maxf(0.0, _drift_cooldown - delta)
 	if vehicle.input_drift:
-		# Hold until the planned charge is reached and the car points down the line.
-		var charged: bool = vehicle.drifting and vehicle.drift_time >= _drift_hold
-		if (vehicle.drifting and (charged and absf(angle) < 0.3 or vehicle.drift_time > 2.6)) \
-				or (not vehicle.drifting and absf(angle) < 0.1):
+		if angle * _drift_turn < 0.055 or _bend * _drift_turn < 0.16 or vehicle.input_brake > 0.0:
 			vehicle.input_drift = false
-	elif absf(angle) > 0.2 and randf() < nitro_chance * delta * 4.0:
-		vehicle.input_drift = true
-		_drift_hold = randf_range(0.7, 2.4)
-
+			_drift_cooldown = 0.7
+		else:
+			# The tail swings out on its own. Don't over-correct with full lock.
+			steer = _drift_turn * clampf(absf(angle) * 0.90, 0.145, 0.65)
+	elif _drift_cooldown <= 0.0 and absf(_bend) > 0.60 and angle * signf(_bend) > 0.16 \
+			and speed > 3.0 and not _traffic and vehicle.input_brake == 0.0:
+		if randf() < nitro_chance:
+			vehicle.input_drift = true
+			_drift_turn = signf(_bend)
+		else:
+			_drift_cooldown = 1.1
+	vehicle.input_steer = move_toward(vehicle.input_steer, steer, delta * 6.5)
 	_think_item(delta)
-
-	# Hop on for a short coast on straights, then hop off to push again.
 	if vehicle.riding:
 		_ride_time -= delta
-		if _ride_time <= 0.0 or absf(angle) > 0.35:
+		if _ride_time <= 0.0 or turn > 0.15 or _traffic:
 			vehicle.input_hop = true
-	elif absf(angle) < 0.08 and vehicle.speed_kmh() > vehicle.top_speed_kmh * vehicle.speed_mult * 0.9 and randf() < hop_chance * delta:
+	elif vehicle.can_hop and turn < 0.08 and absf(angle) < 0.08 and not _traffic \
+			and speed > cruise * 0.93 and randf() < hop_chance * delta:
 		vehicle.input_hop = true
-		_ride_time = randf_range(0.8, 1.6)
+		_ride_time = randf_range(0.6, 1.1)
 
-	# Unstick: back up with the wheel turned the other way.
+
+## Rate five lanes. A small lane-change cost prevents two carts repeatedly
+## deciding to pass each other on the same side.
+func _choose_lane(heading: Vector3, centre: Vector3, aim: float, speed: float) -> void:
+	var left := Vector3.UP.cross(heading)
+	var spacing := 1.82 if _sprint else 1.95
+	var preferred := lerpf(_preferred_lane, signf(_bend) * spacing, clampf(absf(_bend) * 0.48, 0.0, 0.68))
+	var scores := PackedFloat32Array()
+	for i in 5:
+		var lane := (i - 2) * spacing
+		scores.append(absf(lane - preferred) * 0.32 + absf(lane - _desired_lane) * (0.46 if _sprint else 0.20))
+	var traffic := get_tree().get_nodes_in_group("racers")
+	traffic.append_array(get_tree().get_nodes_in_group("road_hazards"))
+	for obj in traffic:
+		if obj == vehicle or not obj is Node3D:
+			continue
+		var other := obj as DerbyVehicle
+		var pos: Vector3 = obj.global_position
+		var along := (pos - vehicle.global_position).dot(heading)
+		if along < -0.8 or along > aim * 1.65 or pos.distance_squared_to(vehicle.global_position) > 280.0:
+			continue
+		var vel := other.linear_velocity if other else Vector3.ZERO
+		if obj is CharacterBody3D:
+			vel = obj.velocity
+		if other and along > 2.7 and vel.dot(heading) >= speed + 0.35:
+			continue
+		var predicted := pos + vel * clampf(along / maxf(speed, 1.0), 0.0, 0.65)
+		var across := (predicted - centre).dot(left)
+		var weight := (3.6 if other else 7.0) * clampf(1.2 - along / (aim * 1.8), 0.18, 1.0)
+		for i in 5:
+			var clearance := absf((i - 2) * spacing - across)
+			scores[i] += weight * clampf(1.0 - clearance / 2.15, 0.0, 1.0)
+	var best := 0
+	for i in range(1, 5):
+		if scores[i] < scores[best]:
+			best = i
+	_desired_lane = (best - 2) * spacing
+	_traffic = scores[best] > 3.4
+
+
+func _recover(delta: float, angle: float) -> bool:
 	if _reverse_time > 0.0:
 		_reverse_time -= delta
+		vehicle.input_drift = false
 		vehicle.input_throttle = 0.0
 		vehicle.input_brake = 1.0
 		vehicle.input_steer = -signf(angle)
-		return
-	if vehicle.speed_kmh() < 1.5 and not vehicle.locked and not vehicle.finished:
-		_stuck_time += delta
-		if _stuck_time > 1.5:
-			_stuck_time = 0.0
-			_reverse_time = 1.0
-	else:
+		return true
+	_stuck_time = _stuck_time + delta if vehicle.speed_kmh() < 1.5 else 0.0
+	if _stuck_time > 1.35:
 		_stuck_time = 0.0
+		_reverse_time = 0.95 + vehicle.reverse_delay
+	return false
 
 
 ## Hang on to a fresh item for a moment, then use it when it makes sense.
@@ -116,11 +222,13 @@ func _think_item(delta: float) -> void:
 	var d := vehicle.rider as FredDriver
 	var use := true
 	match vehicle.current_item:
+		"nitro":
+			use = not _traffic and absf(_bend) < 0.28 and not vehicle.nitro_active
+		"chainsaw_cane":
+			use = _nearest_racer() < 5.5
 		"prosthetic":
 			# Fix yourself up, or lob the spare leg at someone close.
 			use = d != null and (not d._loose.is_empty() or _nearest_racer() < 15.0)
-		"airborne":
-			use = _nearest_racer() < 3.5
 		"painkillers":
 			use = d != null and not d.shielded
 	if use:
