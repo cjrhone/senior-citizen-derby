@@ -1,6 +1,6 @@
 extends Node
 ## godot --headless --fixed-fps 60 res://tests/derby_smoke.tscn
-## Append -- --bots park 47 60 or -- --bots hall 331 60 for a timed field test.
+## Append -- --bots park 47 60 or -- --bots hall 331 60 (or super 47 60) for a timed field test.
 var _failed := 0
 var _checks := 0
 
@@ -16,6 +16,7 @@ func _ready() -> void:
 	else:
 		await _handling()
 		await _race()
+		await _superspeed()
 		await _menu()
 	print("Derby checks %d, failures %d" % [_checks, _failed])
 	get_tree().quit(1 if _failed else 0)
@@ -253,6 +254,38 @@ func _race() -> void:
 	_check(Engine.time_scale == 1.0, "Time scale leaked on exit")
 
 
+## Superspeed doubles the dog park's speed, and the course map follows everyone.
+func _superspeed() -> void:
+	var top := {}
+	for path in [GameManager.RACE_SCENE, GameManager.SUPER_RACE_SCENE]:
+		GameManager.selected_character = "cyril"
+		var scene: Node3D = load(path).instantiate()
+		var race := scene.get_node("RaceManager") as RaceManager
+		race.countdown_seconds = 1
+		_mount(scene)
+		await _ticks(64)
+		var map: CourseMap = scene.get_node("HUD").course_map
+		_check(map != null and map._faces.size() == 8, "Course map is missing racers")
+		var player := race.player
+		_check(map.map_point(player.global_position).distance_to(map._course[0]) < 25.0, "Player isn't at the start of the map")
+		var fastest := 0.0
+		var before := map.map_point(player.global_position)
+		Input.action_press("accelerate")
+		for i in 270:
+			await _ticks(1)
+			if not player.nitro_active:
+				fastest = maxf(fastest, player.speed_kmh())
+		Input.action_release("accelerate")
+		_check(map.map_point(player.global_position).distance_to(before) > 20.0, "Player didn't move on the map")
+		for s in race.racers:
+			_check(Rect2(Vector2.ZERO, map.size).has_point(map.map_point(s.vehicle.global_position)), "Racer drawn off the map")
+		top[path] = fastest
+		await _dispose(scene)
+	var ratio: float = top[GameManager.SUPER_RACE_SCENE] / top[GameManager.RACE_SCENE]
+	print("Superspeed | %.1f km/h against %.1f in the dog park (x%.2f)" % [top[GameManager.SUPER_RACE_SCENE], top[GameManager.RACE_SCENE], ratio])
+	_check(ratio > 1.8 and ratio < 2.2, "Superspeed isn't double the dog park's speed")
+
+
 func _outside(cam: Camera3D, room: Node3D, volume: AABB) -> int:
 	var p := room.to_local(cam.global_position)
 	return int(not p.is_finite() or p.distance_to(p.clamp(volume.position, volume.end)) > 0.001)
@@ -273,7 +306,8 @@ func _menu() -> void:
 	await _pad(JOY_BUTTON_A)
 	await _pad(JOY_BUTTON_DPAD_DOWN)
 	await _pad(JOY_BUTTON_A)
-	_check(title._leaving and GameManager.mode == "slow", "D-pad and A failed to start Slow Race")
+	_check(title._leaving and GameManager.mode == "super", "D-pad and A failed to start Superspeed")
+	_check(GameManager.race_scene() == GameManager.SUPER_RACE_SCENE, "Superspeed leads to the wrong race")
 	await _dispose(title)
 
 
@@ -288,16 +322,20 @@ func _pad(index: JoyButton) -> void:
 
 func _field_test(mode: String, test_seed: int, seconds: int) -> void:
 	seed(test_seed)
-	var scene: Node3D = load(GameManager.SLOW_RACE_SCENE if mode == "hall" else GameManager.RACE_SCENE).instantiate()
+	var scene: Node3D = load({"hall": GameManager.SLOW_RACE_SCENE, "super": GameManager.SUPER_RACE_SCENE}.get(mode, GameManager.RACE_SCENE)).instantiate()
 	scene.demo = true
 	_mount(scene)
 	var race := scene.get_node("RaceManager") as RaceManager
+	var pace := {} # total distance over time without a boost
 	var counts := {"ko": 0, "limbs": 0, "drifts": 0, "boosts": 0}
 	var previous := {}
 	for s in race.racers:
 		var v := s.vehicle
 		previous[v] = Vector2i.ZERO
-		v.rider_ejected.connect(func(_reason): counts.ko += 1)
+		pace[v] = Vector2.ZERO
+		v.rider_ejected.connect(func(reason):
+			counts.ko += 1
+			counts[reason] = counts.get(reason, 0) + 1)
 		v.limb_lost.connect(func(_part): counts.limbs += 1)
 	for i in seconds * Engine.physics_ticks_per_second:
 		await _ticks(1)
@@ -308,13 +346,18 @@ func _field_test(mode: String, test_seed: int, seconds: int) -> void:
 			if v.nitro_active and not previous[v].y:
 				counts.boosts += 1
 			previous[v] = Vector2i(int(v.drifting), int(v.nitro_active))
+			if v.has_rider() and not v.on_lift and not v.nitro_active:
+				pace[v] += Vector2(v.speed_kmh(), 1.0)
 	var mean := 0.0
+	var speed := 0.0
 	for s in race.get_standings():
 		var progress := race.progress_of(s.vehicle)
-		print("RACER %s %.3f" % [s.vehicle.racer_name, progress])
+		var kmh: float = pace[s.vehicle].x / maxf(pace[s.vehicle].y, 1.0)
+		speed += kmh / race.racers.size()
+		print("RACER %s %.3f laps, %.1f km/h unboosted" % [s.vehicle.racer_name, progress, kmh])
 		mean += progress
 		_check(s.vehicle.global_position.is_finite(), "Invalid position")
 	mean /= race.racers.size()
-	print("FIELD %s %d %ds mean %.3f %s" % [mode, test_seed, seconds, mean, counts])
-	_check(mean > 0.0 and race.racers.size() == 12, "Grid failed to advance")
+	print("FIELD %s %d %ds mean %.3f laps, %.1f km/h %s" % [mode, test_seed, seconds, mean, speed, counts])
+	_check(mean > 0.0 and race.racers.size() == scene.racer_count, "Grid failed to advance")
 	await _dispose(scene)

@@ -6,6 +6,8 @@ extends Node
 @export var racing_line: Path3D
 ## How far ahead along the line (metres) to aim.
 @export var look_ahead := 7.0
+## Racers and hazards further away than this (m) are ignored.
+@export var traffic_range := 16.7332
 ## Multiplier on the cart's top speed. Below 1 makes the AI easier.
 @export_range(0.5, 1.2) var skill := 0.95
 ## Chance per second to hop on the cart on a straight.
@@ -173,7 +175,7 @@ func _choose_lane(heading: Vector3, centre: Vector3, aim: float, speed: float) -
 		var other := obj as DerbyVehicle
 		var pos: Vector3 = obj.global_position
 		var along := (pos - vehicle.global_position).dot(heading)
-		if along < -0.8 or along > aim * 1.65 or pos.distance_squared_to(vehicle.global_position) > 280.0:
+		if along < -0.8 or along > aim * 1.65 or pos.distance_squared_to(vehicle.global_position) > traffic_range * traffic_range:
 			continue
 		var vel := other.linear_velocity if other else Vector3.ZERO
 		if obj is CharacterBody3D:

@@ -335,7 +335,7 @@ func _build_ui() -> void:
 
 	UI.stripes(self, Vector2(50, 58), 62)
 	UI.label(self, "CHOOSE YOUR RACER", Rect2(111, 28, 1226, 112), 70, UI.PAPER, true)
-	var race_name := "SLOW RACE" if GameManager.mode == "slow" else "DOG PARK DERBY"
+	var race_name: String = {"slow": "SLOW RACE", "super": "SUPERSPEED"}.get(GameManager.mode, "DOG PARK DERBY")
 	UI.badge(self, race_name, Rect2(-474, 55, 417, 65), 32, UI.MINT, UI.RIGHT)
 	for i in 5:
 		UI.plate(self, Rect2(620 + i * 116, 175, 80, 694), Color("ffe2ee0d"), Vector2.ZERO, 4, -0.28)

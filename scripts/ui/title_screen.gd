@@ -1,7 +1,7 @@
 extends Node
 ## Title screen: an endless all-AI race round the dog park, filmed by the
 ## director camera, with the logo on top. Enter / Space / A opens the mode
-## menu: Story (the Sunny Acres adventure hub), Race, or Slow Race.
+## menu: Story (the Sunny Acres adventure hub), Race, Superspeed or Slow Race.
 
 const RACE := preload("res://scenes/race/race.tscn")
 const DIRECTOR := preload("res://scripts/camera/director_camera.gd")
@@ -29,6 +29,7 @@ var _live: Control
 const MODES := [
 	{"id": "story", "title": "STORY", "blurb": "Explore Sunny Acres and win bingo tokens (early preview)", "color": UI.MINT},
 	{"id": "race", "title": "DOG PARK DERBY", "blurb": "Three laps. Eight racers. Two very hungry dogs.", "color": UI.GOLD},
+	{"id": "super", "title": "SUPERSPEED", "blurb": "Double speed round the Golden Years Speedway.", "color": Color(1.0, 0.45, 0.65)},
 	{"id": "slow", "title": "SLOW RACE", "blurb": "Quarter speed down the hall. First to dinner wins.", "color": Color(0.45, 0.8, 1.0)},
 ]
 
@@ -90,10 +91,10 @@ func _build_menu(root: Control) -> void:
 	dim.color = Color("13092477")
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_menu.add_child(dim)
-	var panel := UI.plate(_menu, Rect2(-472, -346, 944, 692), UI.PANEL, UI.CENTER, 24, 0.0, true)
+	var panel := UI.plate(_menu, Rect2(-472, -400, 944, 812), UI.PANEL, UI.CENTER, 24, 0.0, true)
 	UI.badge(panel, "CHOOSE YOUR MODE", Rect2(91, -26, 762, 102), 51)
 	var box := VBoxContainer.new()
-	UI.place(panel, box, Rect2(41, 114, 862, 540))
+	UI.place(panel, box, Rect2(41, 114, 862, 701))
 	box.add_theme_constant_override("separation", 22)
 	for m in MODES:
 		var b := Button.new()
@@ -150,8 +151,9 @@ func _open_menu() -> void:
 	var tw := create_tween().set_ignore_time_scale(true).set_parallel()
 	tw.tween_property(_menu, "modulate:a", 1.0, 0.18)
 	tw.tween_property(_menu, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	var pick := 2 if GameManager.mode == "slow" else (0 if GameManager.mode == "story" else 1)
-	_menu_buttons[pick].grab_focus()
+	for i in MODES.size():
+		if MODES[i]["id"] == GameManager.mode:
+			_menu_buttons[i].grab_focus()
 	Sfx.play("ui_accept", null, -6.0, 0.0)
 
 

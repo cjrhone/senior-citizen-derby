@@ -14,6 +14,9 @@ const RUN_OVER := preload("res://scripts/race/run_over.gd")
 ## Slow Race: everyone at quarter speed, including boosts.
 @export var slow_race := false
 @export var slow_speed_mult := 0.25
+## Superspeed: everyone at double speed, including boosts.
+@export var super_race := false
+@export var super_speed_mult := 2.0
 ## How many racers line up each race. The scene holds the whole roster; the
 ## player always races and the rest of the field is drawn at random.
 @export var racer_count := 8
@@ -52,6 +55,8 @@ func _enter_tree() -> void:
 				# The always-on booster is gone; Nitro items and drift boosts
 				# still work (scaled down with everything else via speed_mult).
 				v.speed_mult = slow_speed_mult
+	if super_race:
+		_supercharge()
 	manager.player = hero
 	manager.demo = demo
 	# Candy (+1% speed each) lined up along whatever track this is.
@@ -60,6 +65,8 @@ func _enter_tree() -> void:
 		var candy := CANDY_SPAWNER.new()
 		candy.name = "Candy"
 		candy.racing_line = line
+		if super_race:
+			candy.run_spacing *= super_speed_mult # same wait between runs
 		add_child(candy)
 	# Rides crush anyone lying in the road.
 	if get_node_or_null("RunOver") == null:
@@ -76,11 +83,31 @@ func _enter_tree() -> void:
 	else:
 		if cam:
 			cam.vehicle = hero
+			if super_race:
+				cam.follow_speed *= 1.5 # don't let them leave the camera behind
 			var decor := get_node_or_null("Track/Decor") as Node3D
 			if decor and decor.has_method("camera_volume"):
 				cam.confine_to(decor, decor.camera_volume())
 		if hud:
 			hud.character_id = pick["id"]
+
+
+## Double speed for everyone. Crashes also happen at double speed, so it
+## takes a proportionally bigger knock to hurt; brakes bite harder and bots
+## look further up the road.
+func _supercharge() -> void:
+	for child in get_children():
+		var v := child as DerbyVehicle
+		if v == null:
+			continue
+		v.speed_mult = super_speed_mult
+		v.max_brake *= super_speed_mult
+		v.impact_threshold *= super_speed_mult
+		v.impact_damage /= super_speed_mult
+		var ai := v.get_node_or_null("AI") as RacerAI
+		if ai:
+			ai.look_ahead *= 1.6
+			ai.traffic_range *= super_speed_mult
 
 
 ## Keep the hero plus a random draw of the others, up to racer_count, and

@@ -21,6 +21,7 @@ var _health: ProgressBar
 var _charge: Array[ProgressBar] = []
 var _portrait: TextureRect
 var _candy: Label
+var course_map: CourseMap
 var _item: TextureRect
 var _item_title: Label
 var _item_use: Label
@@ -56,6 +57,7 @@ func _ready() -> void:
 	_build_rank()
 	_build_status()
 	_build_pickups()
+	_build_map()
 	_build_speed()
 	_build_prompts()
 	root.add_child(PAUSE.new())
@@ -106,6 +108,16 @@ func _build_pickups() -> void:
 	UI.label(jar, "CANDY", Rect2(15, 0, 84, 46), 19, UI.PINK, true)
 	_candy = UI.label(jar, "", Rect2(95, 0, 190, 46), 19, UI.PAPER, false, END)
 	_candy.pivot_offset = Vector2(95, 23)
+
+
+## The course from above, under the item slot.
+func _build_map() -> void:
+	course_map = CourseMap.new()
+	if not course_map.setup(race):
+		course_map.free()
+		course_map = null
+		return
+	UI.place(_panels, course_map, Rect2(Vector2(-48 - course_map.size.x, 218), course_map.size), UI.RIGHT)
 
 
 func _build_speed() -> void:

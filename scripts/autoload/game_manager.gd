@@ -16,10 +16,11 @@ const TITLE_SCENE := "res://scenes/ui/title.tscn"
 const SELECT_SCENE := "res://scenes/ui/character_select.tscn"
 const RACE_SCENE := "res://scenes/race/race.tscn"
 const SLOW_RACE_SCENE := "res://scenes/race/slow_race.tscn"
+const SUPER_RACE_SCENE := "res://scenes/race/super_race.tscn"
 
 const HUB_SCENE := "res://scenes/adventure/hub.tscn"
 
-## Picked on the title screen's mode menu: "story", "race" or "slow".
+## Picked on the title screen's mode menu: "story", "race", "super" or "slow".
 var mode := "race"
 
 # --- Adventure (Story mode) ---------------------------------------------------
@@ -410,7 +411,7 @@ func go_to(scene_path: String) -> void:
 func race_scene() -> String:
 	if mode == "story":
 		return HUB_SCENE
-	return SLOW_RACE_SCENE if mode == "slow" else RACE_SCENE
+	return {"slow": SLOW_RACE_SCENE, "super": SUPER_RACE_SCENE}.get(mode, RACE_SCENE)
 
 
 func character(id: String = selected_character) -> Dictionary:
