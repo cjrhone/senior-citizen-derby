@@ -52,8 +52,9 @@ func _enter_tree() -> void:
 		for child in get_children():
 			var v := child as DerbyVehicle
 			if v:
-				# The always-on booster is gone; Nitro items and drift boosts
-				# still work (scaled down with everything else via speed_mult).
+				# No nitro tank here; Nitro items and drift boosts still
+				# work (scaled down with everything else via speed_mult).
+				v.nitro_tank_enabled = false
 				v.speed_mult = slow_speed_mult
 	if super_race:
 		_supercharge()

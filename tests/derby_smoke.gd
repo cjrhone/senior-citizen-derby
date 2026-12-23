@@ -113,6 +113,22 @@ func _handling() -> void:
 	Input.action_release("brake")
 	Input.action_release("steer_left")
 	Input.action_release("nitro")
+	# Nitro tank: faster than flat out, burns down, then refills.
+	await _ticks(120)
+	var cruise := cart.speed_kmh()
+	var full := cart.nitro
+	Input.action_press("boost")
+	await _ticks(45)
+	_check(cart.nitro_active and cart.speed_kmh() > cruise * 1.2, "Nitro button didn't speed the cart up")
+	_check(cart.nitro < full - 15.0, "Nitro didn't burn any fuel")
+	for i in 400:
+		await _ticks(1)
+		if not cart.nitro_active:
+			break
+	_check(not cart.nitro_active and cart.nitro < 1.0, "Nitro never ran dry")
+	await _ticks(60)
+	_check(not cart.nitro_active and cart.nitro > 2.0, "Holding the button on an empty tank should let it refill")
+	Input.action_release("boost")
 	Input.action_release("accelerate")
 	print("Handling | reverse %.1f km/h | keyboard drift %.1f degrees" % [reverse, bend])
 	# A landing where the camera can see the look-ahead point over the
@@ -159,6 +175,7 @@ func _race() -> void:
 	_check(d.skeleton.get_bone_count() == 28, "Stan rig joint count changed")
 	_check(player.get_node_or_null("RollingAudio") != null, "Missing scooter motor")
 	_check(race.racers.size() == 8, "Race grid should be 8 racers")
+	_check(not player.nitro_tank_enabled, "Slow Race should have no nitro tank")
 	var traffic := preload("res://scripts/camera/racer_visibility.gd").new()
 	var other: DerbyVehicle = race.racers[0].vehicle if race.racers[0].vehicle != player else race.racers[1].vehicle
 	var mesh: MeshInstance3D = other.find_children("*", "MeshInstance3D", true, false)[0]
@@ -268,6 +285,8 @@ func _superspeed() -> void:
 		_check(map != null and map._faces.size() == 8, "Course map is missing racers")
 		var player := race.player
 		_check(map.map_point(player.global_position).distance_to(map._course[0]) < 25.0, "Player isn't at the start of the map")
+		for s in race.racers:
+			_check(s.vehicle.nitro_tank_enabled and is_equal_approx(s.vehicle.nitro, s.vehicle.nitro_capacity), "Racer started without a full nitro tank")
 		var fastest := 0.0
 		var before := map.map_point(player.global_position)
 		Input.action_press("accelerate")

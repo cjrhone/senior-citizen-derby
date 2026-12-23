@@ -16,7 +16,7 @@ const OPTIONS := [
 const CONTROLS := [
 	["Accelerate", "W", "RT"], ["Brake / hold to reverse", "S", "LT"],
 	["Steer", "A / D", "L stick"], ["Drift while steering", "Shift", "RB"],
-	["Use item", "Q", "X"], ["Hop on / off", "Space", "A"],
+	["Nitro", "F", "Stick click"], ["Use item", "Q", "X"], ["Hop on / off", "Space", "A"],
 	["Bail out", "E", "Y"], ["Camera / skip shot", "C", "B"],
 	["Standings", "Tab", "LB"], ["Hold to respawn", "R", "Back"],
 	["Resume", "Esc", "Start"],

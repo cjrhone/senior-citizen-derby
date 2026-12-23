@@ -303,6 +303,7 @@ func _ready() -> void:
 	settings_changed.connect(_update_mix)
 	_update_mix()
 	_add_item_action()
+	_add_boost_action()
 	_add_standings_action()
 	# Godot's default focus directions include a pad, but the default
 	# accept/cancel bindings here are keyboard-only. Include GUI buttons.
@@ -326,6 +327,21 @@ func _add_item_action() -> void:
 	var pad := InputEventJoypadButton.new()
 	pad.button_index = JOY_BUTTON_X
 	InputMap.action_add_event("use_item", pad)
+
+
+## "boost" (F / click either gamepad stick) fires the nitro tank. The action
+## called "nitro" in project.godot is the drift button.
+func _add_boost_action() -> void:
+	if InputMap.has_action("boost"):
+		return
+	InputMap.add_action("boost", 0.5)
+	var key := InputEventKey.new()
+	key.physical_keycode = KEY_F
+	InputMap.action_add_event("boost", key)
+	for stick in [JOY_BUTTON_LEFT_STICK, JOY_BUTTON_RIGHT_STICK]:
+		var pad := InputEventJoypadButton.new()
+		pad.button_index = stick
+		InputMap.action_add_event("boost", pad)
 
 
 func _update_mix() -> void:

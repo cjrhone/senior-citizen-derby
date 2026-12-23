@@ -19,6 +19,8 @@ var _speed: Label
 var _power: Label
 var _health: ProgressBar
 var _charge: Array[ProgressBar] = []
+var _tank: ProgressBar
+var _tank_label: Label
 var _portrait: TextureRect
 var _candy: Label
 var course_map: CourseMap
@@ -121,7 +123,11 @@ func _build_map() -> void:
 
 
 func _build_speed() -> void:
-	var p := UI.plate(_panels, Rect2(-404, -188, 356, 148), UI.PANEL, Vector2.ONE, 14, -0.12, true)
+	var tank := _v.nitro_tank_enabled
+	var p := UI.plate(_panels, Rect2(-404, -226 if tank else -188, 356, 186 if tank else 148), UI.PANEL, Vector2.ONE, 14, -0.12, true)
+	if tank:
+		_tank_label = UI.label(p, "", Rect2(17, 140, 150, 36), 19, UI.ORANGE, true)
+		_tank = UI.meter(p, Rect2(170, 150, 164, 16), UI.ORANGE, -0.27)
 	UI.stripes(p, Vector2(39, 25), 38, UI.GOLD)
 	_speed = UI.label(p, "", Rect2(71, -7, 155, 95), 66, UI.PAPER, true, END)
 	UI.label(p, "KM/H", Rect2(237, 30, 115, 43), 25, UI.GOLD, true)
@@ -207,6 +213,8 @@ func _update_speed() -> void:
 	_power.add_theme_color_override("font_color", TIER_COLORS[tier] if drifting else UI.MINT)
 	if drifting:
 		_power.text = "RELEASE   +%.1f s" % _v.drift_boosts[tier - 1] if tier else "HOLD THE TURN"
+	elif _v._tank_lit:
+		_power.text = "NITRO!"
 	elif _v.nitro_active:
 		_power.text = "BOOST   %.1f s" % _v.boost_time
 	elif reverse:
@@ -215,6 +223,10 @@ func _update_speed() -> void:
 		_power.text = "COASTING"
 	else:
 		_power.text = "RB   DRIFT" if GameManager.using_pad else "SHIFT   DRIFT"
+	if _tank:
+		_tank.value = _v.nitro / _v.nitro_capacity
+		_tank_label.text = "STICK  NITRO" if GameManager.using_pad else "F   NITRO"
+		_tank_label.modulate.a = 1.0 if _v._tank_lit or _v.nitro >= _v.nitro_min_start else 0.45
 	for i in _charge.size():
 		var start := _v.drift_tiers[i-1] if i > 0 else 0.0
 		if drifting:
@@ -294,7 +306,9 @@ func _update_prompts(dt: float) -> void:
 	elif bite < 0.0 and not _v.has_rider():
 		_hint.text = "KNOCKED OUT   ·   HOLD  %s  TO RESPAWN" % ("BACK" if pad else "R")
 	elif bite < 0.0 and race.race_time < 5.0:
-		_hint.text = "RT  Accelerate     LT  Brake     LB  Standings     START  Pause" if pad else "W  Gas     S  Brake     A / D  Steer     TAB  Standings     ESC  Pause"
+		_hint.text = "RT  Accelerate     LT  Brake     STICK CLICK  Nitro     START  Pause" if pad else "W  Gas     S  Brake     A / D  Steer     F  Nitro     ESC  Pause"
+	if _tank == null:
+		_hint.text = _hint.text.replace("STICK CLICK  Nitro", "LB  Standings").replace("F  Nitro", "TAB  Standings")
 	_hint.visible = not _hint.text.is_empty()
 
 

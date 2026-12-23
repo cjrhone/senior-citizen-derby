@@ -64,12 +64,14 @@ signal item_used(item_id: String)
 @export var nitro_enabled := true
 ## Scales top speed and push force on top of the racer's stats.
 var speed_mult := 1.0
-## Boosts no longer come from a refilling tank on Shift. They come from the
-## Nitro item (add_boost) and from drifting (hold Shift while steering, let go
-## for a boost that grows with how long you held it). The nitro_* values below
-## still set how hard a boost pushes.
+## The nitro button burns a tank that refills when it's released (off in Slow
+## Race). The Nitro item and drift boosts (add_boost) come on top, don't use
+## the tank, and push just as hard.
+@export var nitro_tank_enabled := true
 @export var nitro_capacity := 100.0
-@export var nitro_burn := 30.0 ## Per second while boosting.
+@export var nitro_burn := 30.0 ## Per second while the button is held.
+## Least fuel needed to light it, so an empty tank doesn't sputter.
+@export var nitro_min_start := 12.0
 @export var nitro_regen := 7.0 ## Per second while not boosting.
 @export var nitro_force_mult := 2.4
 @export var nitro_top_speed_mult := 1.7
@@ -166,11 +168,14 @@ var input_steer := 0.0 ## +1 = left.
 var input_hop := false ## Edge-triggered: true for one tick toggles riding.
 var input_bail := false
 var input_drift := false ## Held (Shift).
+var input_nitro := false ## Held (F).
 var input_use_item := false ## Edge-triggered.
 
 var health := 100.0
 var riding := false
+## Fuel left in the tank (0..nitro_capacity).
 var nitro := 100.0
+var _tank_lit := false
 ## Candies collected this race (0..CANDY_MAX).
 var candy := 0
 var nitro_active := false
@@ -338,6 +343,7 @@ func _physics_process(delta: float) -> void:
 			use_item()
 	else:
 		nitro_active = false
+		_tank_lit = false
 		boost_time = 0.0
 		_end_drift(false)
 		if rider:
@@ -349,6 +355,9 @@ func _physics_process(delta: float) -> void:
 		brake = max_brake if (finished or locked) else 0.3
 	if rider:
 		rider.update_drive_state(forward_speed(), steering / max_steer_angle, riding)
+	if not _tank_lit and nitro < nitro_capacity:
+		nitro = minf(nitro + nitro_regen * delta, nitro_capacity)
+		nitro_changed.emit(nitro, nitro_capacity)
 	_update_rider_load()
 	_stabilize()
 	_assist_grip()
@@ -417,7 +426,8 @@ func _read_player_input() -> void:
 	input_steer = Input.get_axis("steer_right", "steer_left")
 	input_hop = Input.is_action_just_pressed("hop")
 	input_bail = Input.is_action_just_pressed("eject")
-	input_drift = Input.is_action_pressed("nitro") # Shift: drift
+	input_drift = Input.is_action_pressed("nitro") # Shift: drift (the action kept its old name)
+	input_nitro = Input.is_action_pressed("boost") # F: nitro tank
 	input_use_item = Input.is_action_just_pressed("use_item")
 
 
@@ -430,7 +440,8 @@ func _drive(delta: float) -> void:
 	var brake_force := 0.0
 	_update_drift(delta)
 	boost_time = maxf(boost_time - delta, 0.0)
-	nitro_active = nitro_enabled and boost_time > 0.0
+	_update_tank(delta)
+	nitro_active = nitro_enabled and (boost_time > 0.0 or _tank_lit)
 	var sweet := candy_mult()
 	var top := top_speed_kmh * speed_mult * sweet * (nitro_top_speed_mult if nitro_active else 1.0)
 	var taper := maxf(1.0, 4.0 * speed_mult)
@@ -492,12 +503,6 @@ func _drive(delta: float) -> void:
 		steer_target *= ride_steer_factor
 	steering = move_toward(steering, steer_target, steer_speed * delta)
 
-	# The HUD gauge: drift charge while drifting, boost left while boosting.
-	if drifting:
-		nitro = clampf(drift_time / drift_tiers[drift_tiers.size() - 1], 0.0, 1.0) * 100.0
-	else:
-		nitro = clampf(boost_time / drift_boosts[drift_boosts.size() - 1], 0.0, 1.0) * 100.0
-	nitro_changed.emit(nitro, 100.0)
 	if rider:
 		rider.set_nitro(nitro_active)
 
@@ -551,6 +556,21 @@ func _build_nitro_fx() -> void:
 		p.initial_velocity_max *= sqrt(nitro_flame_scale)
 		add_child(p)
 		_flames.append(p)
+
+
+## Burn the tank while the nitro button is held. An earned boost runs first,
+## so holding the button through one doesn't waste fuel.
+func _update_tank(delta: float) -> void:
+	var held := input_nitro and nitro_enabled and nitro_tank_enabled and input_brake == 0.0
+	if not held or nitro <= 0.0:
+		_tank_lit = false
+	elif nitro >= nitro_min_start:
+		_tank_lit = boost_time <= 0.0
+	elif boost_time > 0.0:
+		_tank_lit = false
+	if _tank_lit:
+		nitro = maxf(nitro - nitro_burn * delta, 0.0)
+		nitro_changed.emit(nitro, nitro_capacity)
 
 
 # --- Drifting ---------------------------------------------------------------------
@@ -838,6 +858,7 @@ func respawn_at(xform: Transform3D) -> void:
 	health = max_health
 	health_changed.emit(health, max_health)
 	nitro_active = false
+	_tank_lit = false
 	boost_time = 0.0
 	_end_drift(false)
 	reset_physics_interpolation()

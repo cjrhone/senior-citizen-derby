@@ -17,6 +17,8 @@ extends Node
 @export var rubber_band := 0.5
 ## How keen the AI is to drift into corners (and get the drift boost).
 @export var nitro_chance := 0.8
+## Chance per second to fire the nitro tank on a clear straight.
+@export var tank_chance := 0.35
 var _drift_turn := 0.0
 var _drift_cooldown := 0.0
 var _lane := 0.0
@@ -54,6 +56,7 @@ func _ready() -> void:
 
 
 func _reset() -> void:
+	vehicle.input_nitro = false
 	_reverse_time = 0.0
 	_stuck_time = 0.0
 	_drift_turn = 0.0
@@ -147,6 +150,7 @@ func _physics_process(delta: float) -> void:
 			_drift_cooldown = 1.1
 	vehicle.input_steer = move_toward(vehicle.input_steer, steer, delta * 6.5)
 	_think_item(delta)
+	_think_nitro(delta, angle)
 	if vehicle.riding:
 		_ride_time -= delta
 		if _ride_time <= 0.0 or turn > 0.15 or _traffic:
@@ -200,6 +204,7 @@ func _recover(delta: float, angle: float) -> bool:
 	if _reverse_time > 0.0:
 		_reverse_time -= delta
 		vehicle.input_drift = false
+		vehicle.input_nitro = false
 		vehicle.input_throttle = 0.0
 		vehicle.input_brake = 1.0
 		vehicle.input_steer = -signf(angle)
@@ -209,6 +214,16 @@ func _recover(delta: float, angle: float) -> bool:
 		_stuck_time = 0.0
 		_reverse_time = 0.95 + vehicle.reverse_delay
 	return false
+
+
+## Fire the tank on a clear straight once it's fairly full, and let go for a
+## bend, traffic or the last of the fuel.
+func _think_nitro(delta: float, angle: float) -> void:
+	var clear := not _traffic and absf(_bend) < 0.3 and absf(angle) < 0.2 and vehicle.input_brake == 0.0
+	if vehicle.input_nitro:
+		vehicle.input_nitro = clear and vehicle.nitro > 4.0
+	elif clear and vehicle.nitro_tank_enabled and vehicle.boost_time <= 0.0 and vehicle.nitro > vehicle.nitro_capacity * 0.6:
+		vehicle.input_nitro = randf() < tank_chance * delta
 
 
 ## Hang on to a fresh item for a moment, then use it when it makes sense.

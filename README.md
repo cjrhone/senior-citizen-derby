@@ -15,6 +15,7 @@ Open the folder in Godot (Project Manager > Import > pick `project.godot`) and p
 | Hop on / off the cart (coast) | Space | A / Cross |
 | Bail out | E | Y / Triangle |
 | Respawn at the last checkpoint | Hold R | Hold Back / Select |
+| Nitro (hold) | F | Click either stick |
 | Use item | Q / Ctrl | X / Square |
 | Hold for race order | Tab | LB / L1 |
 | Cycle camera or skip a limb shot | C | B / Circle |
@@ -23,7 +24,7 @@ Open the folder in Godot (Project Manager > Import > pick `project.godot`) and p
 | Change racer after finishing | Esc | Start |
 | Fullscreen on/off (starts fullscreen) | F11 or Alt+Enter | |
 
-Rebind driving controls in **Project > Project Settings > Input Map**. The game adds `use_item` and `standings` at startup if they have no project binding.
+Rebind driving controls in **Project > Project Settings > Input Map**. The game adds `use_item`, `boost` (nitro) and `standings` at startup if they have no project binding.
 
 ## How it plays
 
@@ -37,9 +38,8 @@ Rebind driving controls in **Project > Project Settings > Input Map**. The game 
   | 1.4 s | 1.8 s |
   | 2.3 s | 2.8 s |
 
-* **Nitro:** no longer always on. It's the **Nitro Tank** item from the pill boxes: a 3 s rocket boost
-  (2.4x push, 70% higher top speed, flames, wider camera). Boosting into a wall = guaranteed wipeout.
-  Slow Race only removes the old always-on booster: Nitro Tanks and drift boosts still work there, scaled down with everything else.
+* **Nitro** — Every racer has a tank, shown under the speedometer. Hold F (or click a stick) to burn it: 2 to 3x push, 50 to 90% higher top speed, flames and a wider camera, depending on the racer's Nitro stat. It lasts about 2 to 5 s and refills on its own when you let go. Braking cuts it. Boosting into a wall usually means a wipeout. Bots fire theirs on clear straights (`tank_chance` on the AI node).
+  The **Nitro Tank** item and drift boosts are extra: they don't use the tank. Slow Race has no tank (`nitro_tank_enabled` on the vehicle), only those two, scaled down with everything else.
 * **Pushing:** Fred runs behind the cart (top speed `top_speed_kmh`, 24 km/h). His push-run
   animation speeds up with the cart and leans into turns.
 * **Riding:** press Space at speed and Fred hops onto the back of the cart for a little kick and a
@@ -299,7 +299,7 @@ Enter on the title screen opens **Choose your mode**:
 
 * **Story**: coming soon (the button just wobbles).
 * **Race**: character select, then the dog park (`scenes/race/race.tscn`).
-* **Slow Race**: character select, then `scenes/race/slow_race.tscn`. The always-on booster is gone (Nitro Tanks and drift boosts still work) and everyone moves at quarter speed (`slow_race` / `slow_speed_mult` on the race root, applied through `DerbyVehicle.speed_mult`). It's a one-way sprint (`RaceManager.point_to_point`) down a 230 m nursing-home hallway, from the lounge to the dining hall, with pill boxes, laundry carts, wet-floor signs and a flickering light or two.
+* **Slow Race**: character select, then `scenes/race/slow_race.tscn`. There is no nitro tank to fire (Nitro Tank items and drift boosts still work) and everyone moves at quarter speed (`slow_race` / `slow_speed_mult` on the race root, applied through `DerbyVehicle.speed_mult`). It's a one-way sprint (`RaceManager.point_to_point`) down a 230 m nursing-home hallway, from the lounge to the dining hall, with pill boxes, laundry carts, wet-floor signs and a flickering light or two.
 
 * **Superspeed**: character select, then `scenes/race/super_race.tscn`: three laps of the Golden Years Speedway at double the dog park's speed (`super_race` / `super_speed_mult` on the race root, applied through `DerbyVehicle.speed_mult`). Brakes and crash thresholds scale up to match, and bots look further ahead. The 590 m lap has sweeping bends, stair lifts, a jump on the right of the back straight and four saws at the edges.
 
