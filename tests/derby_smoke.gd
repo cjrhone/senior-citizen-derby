@@ -280,13 +280,15 @@ func _superspeed() -> void:
 		var race := scene.get_node("RaceManager") as RaceManager
 		race.countdown_seconds = 1
 		_mount(scene)
-		await _ticks(64)
+		await _ticks(30)
+		# Still counting down: after GO a bot may fire its nitro right away.
+		for s in race.racers:
+			_check(s.vehicle.nitro_tank_enabled and is_equal_approx(s.vehicle.nitro, s.vehicle.nitro_capacity), "Racer started without a full nitro tank")
+		await _ticks(34)
 		var map: CourseMap = scene.get_node("HUD").course_map
 		_check(map != null and map._faces.size() == 8, "Course map is missing racers")
 		var player := race.player
 		_check(map.map_point(player.global_position).distance_to(map._course[0]) < 25.0, "Player isn't at the start of the map")
-		for s in race.racers:
-			_check(s.vehicle.nitro_tank_enabled and is_equal_approx(s.vehicle.nitro, s.vehicle.nitro_capacity), "Racer started without a full nitro tank")
 		var before := map.map_point(player.global_position)
 		Input.action_press("accelerate")
 		await _ticks(270)
