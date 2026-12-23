@@ -1,17 +1,17 @@
 [gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/characters/fred_driver.gd" id="1"]
-[ext_resource type="PackedScene" path="res://assets/models/characters/fred/fred.glb" id="2"]
+[ext_resource type="PackedScene" path="res://assets/models/characters/stan/stan.glb" id="2"]
 
 [node name="Stan" type="Node3D"]
 script = ExtResource("1")
 boost_sound = "boost_stan"
 nametag = "Scooter Stan"
-body_color = Color(0.72, 0.58, 0.3, 1)
-accessory = "flatcap"
-accessory_color = Color(0.35, 0.33, 0.3, 1)
+seat_roll = 0.12
 pose_mode = "sit"
 sit_hands = "handlebars"
-seat_knee = 0.9
+seat_thigh = 1.49
+seat_knee = 1.57
+seat_hold = 0.53
 
 [node name="Model" parent="." instance=ExtResource("2")]

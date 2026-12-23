@@ -6,9 +6,10 @@ extends Control
 ## A/D/W/S, arrows, stick or mouse choose; Enter / Space / (A) races.
 
 const RacerStats := preload("res://scripts/characters/racer_stats.gd")
+const UI := preload("res://scripts/ui/derby_style.gd")
 
 ## Camera turns per second (radians) around the racer.
-@export var spin_speed := 0.6
+@export var spin_speed := 0.34
 ## Gap between the racers' lanes in the preview studio (m).
 @export var lane_spacing := 60.0
 ## How hard the previewed racer pushes (0 = stands still, 1 = flat out).
@@ -20,14 +21,14 @@ const RacerStats := preload("res://scripts/characters/racer_stats.gd")
 @export var portrait_size := 256
 @export var portrait_backdrop := Color(0.2, 0.14, 0.34)
 
-const GOLD := Color(1.0, 0.78, 0.12)
+const GOLD := UI.GOLD
 
 ## Road stripes that stay put in the world, so they slide under the racer
 ## as the pedestal travels with them.
 const PEDESTAL_SHADER := """
 shader_type spatial;
-uniform vec3 base : source_color = vec3(0.27, 0.18, 0.4);
-uniform vec3 stripe : source_color = vec3(0.38, 0.27, 0.54);
+uniform vec3 base : source_color = vec3(0.18, 0.12, 0.27);
+uniform vec3 stripe : source_color = vec3(0.28, 0.20, 0.39);
 varying vec3 world_pos;
 void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -66,6 +67,11 @@ var _tiles: Array[Button] = []
 var _tile_faces: Array[TextureRect] = []
 var _columns := 3
 var _fade: ColorRect
+var _spin_wait := 0.0
+var _dragging := false
+var _hint: Label
+var _start_button: Button
+var _rotate_hint: Label
 
 
 func _ready() -> void:
@@ -158,6 +164,9 @@ func _build_studio() -> void:
 func _physics_process(delta: float) -> void:
 	if _pivot == null:
 		return
+	_hint.text = "D-PAD    Choose       B    Back" if GameManager.using_pad else "W A S D  /  Arrows    Choose       ESC    Back"
+	_rotate_hint.text = "Right stick to rotate" if GameManager.using_pad else "Drag to rotate"
+	_start_button.text = "A     START RACE" if GameManager.using_pad else "ENTER     START RACE"
 	# Drive the racer being previewed straight down their lane; everyone
 	# else waits with the brakes on.
 	for i in _vehicles.size():
@@ -176,8 +185,25 @@ func _physics_process(delta: float) -> void:
 		v.input_brake = 0.0
 		v.input_steer = clampf(fwd.signed_angle_to(to, Vector3.UP) * 2.5, -1.0, 1.0)
 	if not _busy:
-		_pivot.rotation.y += spin_speed * delta
+		_spin_wait = maxf(0.0, _spin_wait - delta)
+		var pads := Input.get_connected_joypads()
+		var stick := Input.get_joy_axis(pads[0], JOY_AXIS_RIGHT_X) if not pads.is_empty() else 0.0
+		if absf(stick) > 0.22:
+			_pivot.rotation.y += delta * stick * 3.5
+			_spin_wait = 3.0
+		elif not _dragging and _spin_wait == 0.0:
+			_pivot.rotation.y += spin_speed * delta
 	_frame_racer(false)
+
+
+func _rotate_preview(event: InputEvent) -> void:
+	if _busy:
+		return
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		_dragging = event.pressed
+	elif event is InputEventMouseMotion and _dragging:
+		_pivot.rotation.y += event.relative.x * 0.011
+		_spin_wait = 3.0
 
 
 ## Keep the camera and pedestal centred on the racer (not on the ride's
@@ -196,8 +222,8 @@ func _frame_racer(snap: bool) -> void:
 	var half_v := tan(deg_to_rad(camera_fov) * 0.5)
 	var need := maxf((radius + 0.3) / (half_v * aspect), (height * 0.5 + 0.35) / half_v)
 	var dist := need * camera_padding + (radius + 0.3) * 0.65 # the near rim looms larger
-	var look := Vector3(0, height * 0.42, 0)
-	var from := Vector3(0, height * 0.42 + dist * 0.22, dist)
+	var look := Vector3(0, height * 0.35, 0)
+	var from := Vector3(0, height * 0.35 + dist * 0.22, dist)
 	_camera.transform = Transform3D(Basis.looking_at(look - from), from)
 	if snap:
 		for n: Node3D in [_pedestal, _pivot, _camera]:
@@ -294,8 +320,9 @@ func _head_position(v: DerbyVehicle) -> Vector3:
 
 func _build_ui() -> void:
 	var grad := Gradient.new()
-	grad.set_color(0, Color(0.16, 0.09, 0.3))
-	grad.set_color(1, Color(0.05, 0.25, 0.3))
+	grad.set_color(0, Color("241533"))
+	grad.add_point(0.46, Color("593461"))
+	grad.set_color(2, Color("164252"))
 	var gt := GradientTexture2D.new()
 	gt.gradient = grad
 	gt.fill_from = Vector2(0, 0)
@@ -306,21 +333,23 @@ func _build_ui() -> void:
 	bg_tex.stretch_mode = TextureRect.STRETCH_SCALE
 	add_child(bg_tex)
 
-	var header := _label("CHOOSE YOUR RACER", 84, GOLD, 16)
-	header.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	header.offset_top = 36.0
-	header.offset_bottom = 150.0
-	add_child(header)
+	UI.stripes(self, Vector2(50, 58), 62)
+	UI.label(self, "CHOOSE YOUR RACER", Rect2(111, 28, 1226, 112), 70, UI.PAPER, true)
+	var race_name: String = {"slow": "SLOW RACE", "super": "SUPERSPEED"}.get(GameManager.mode, "DOG PARK DERBY")
+	UI.badge(self, race_name, Rect2(-474, 55, 417, 65), 32, UI.MINT, UI.RIGHT)
+	for i in 5:
+		UI.plate(self, Rect2(620 + i * 116, 175, 80, 694), Color("ffe2ee0d"), Vector2.ZERO, 4, -0.28)
 
 	_build_portrait_grid()
 
-	# Preview window (right).
+	# Live preview in the middle, between the roster and the racer card.
 	var holder := SubViewportContainer.new()
 	holder.stretch = true
-	holder.anchor_left = 0.615
-	holder.anchor_right = 0.99
+	holder.anchor_right = 1.0
+	holder.offset_left = 501
+	holder.offset_right = -729
 	holder.anchor_top = 0.15
-	holder.anchor_bottom = 0.92
+	holder.anchor_bottom = 0.84
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(holder)
 	_viewport = SubViewport.new()
@@ -329,17 +358,29 @@ func _build_ui() -> void:
 	_viewport.msaa_3d = Viewport.MSAA_4X
 	_viewport.size = Vector2i(720, 832)
 	holder.add_child(_viewport)
+	var drag := Control.new()
+	drag.anchor_right = 1.0
+	drag.offset_left = 501
+	drag.offset_right = -729
+	drag.anchor_top = 0.15
+	drag.anchor_bottom = 0.88
+	drag.mouse_default_cursor_shape = Control.CURSOR_DRAG
+	drag.gui_input.connect(_rotate_preview)
+	add_child(drag)
+	_rotate_hint = UI.label(drag, "", Rect2(-220, -48, 440, 43), 23, UI.MUTED, false, HORIZONTAL_ALIGNMENT_CENTER, UI.FOOT)
 
-	# Info panel (middle).
+	# Info panel (right).
 	var panel := PanelContainer.new()
-	panel.anchor_left = 0.27
-	panel.anchor_right = 0.61
-	panel.anchor_top = 0.17
-	panel.anchor_bottom = 0.9
+	panel.anchor_left = 1.0
+	panel.anchor_right = 1.0
+	panel.offset_left = -715
+	panel.offset_right = -46
+	panel.anchor_top = 0.15
+	panel.anchor_bottom = 0.88
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0, 0, 0, 0.45)
-	style.border_color = Color(1.0, 0.78, 0.12)
-	style.set_border_width_all(4)
+	style.bg_color = UI.PANEL
+	style.border_color = UI.EDGE
+	style.set_border_width_all(3)
 	style.set_corner_radius_all(18)
 	style.set_content_margin_all(30)
 	panel.add_theme_stylebox_override("panel", style)
@@ -347,7 +388,7 @@ func _build_ui() -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 14)
 	panel.add_child(box)
-	_name = _label("", 68, Color.WHITE, 14)
+	_name = _label("", 60, GOLD, 0)
 	_name.clip_text = true
 	_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	box.add_child(_name)
@@ -356,7 +397,7 @@ func _build_ui() -> void:
 	_tagline.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_tagline.custom_minimum_size = Vector2(0, 84)
 	box.add_child(_tagline)
-	_ride = _label("", 28, Color.WHITE, 6)
+	_ride = _label("", 27, UI.MINT, 0)
 	_ride.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	box.add_child(_ride)
 	# Weapon: a picture of what they fight with, its name and what it does.
@@ -421,15 +462,18 @@ func _build_ui() -> void:
 		grid.add_child(row)
 		_stat_nums[stat] = num
 
-	var hint := Label.new()
-	hint.text = "A / D / W / S or arrows: choose    ·    Enter / Space / (A): race!    ·    Esc: back"
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hint.add_theme_font_size_override("font_size", 26)
-	hint.modulate = Color(1, 1, 1, 0.7)
-	hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	hint.offset_top = -64.0
-	hint.offset_bottom = -24.0
-	add_child(hint)
+	var footer := UI.plate(self, Rect2(0, -104, 0, 104), UI.PANEL, Vector2.DOWN, 0)
+	footer.anchor_right = 1.0
+	_hint = UI.label(footer, "", Rect2(53, 8, 1100, 84), 26, UI.PAPER)
+	_start_button = Button.new()
+	UI.place(footer, _start_button, Rect2(-520, 15, 467, 73), UI.RIGHT)
+	UI.button(_start_button, 30)
+	_start_button.add_theme_stylebox_override("normal", UI.box(GOLD, 9, 0, UI.EDGE, -0.13))
+	_start_button.add_theme_stylebox_override("hover", UI.box(UI.PAPER, 9, 0, UI.EDGE, -0.13))
+	_start_button.add_theme_color_override("font_color", UI.INK)
+	_start_button.mouse_filter = Control.MOUSE_FILTER_STOP
+	_start_button.focus_mode = Control.FOCUS_NONE
+	_start_button.pressed.connect(_confirm)
 
 	_fade = ColorRect.new()
 	_fade.color = Color.BLACK
@@ -441,11 +485,12 @@ func _build_ui() -> void:
 func _label(text: String, size: int, color: Color, outline: int) -> Label:
 	var l := Label.new()
 	l.text = text
+	l.add_theme_font_override("font", UI.font(size >= 36))
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", color)
 	l.add_theme_color_override("font_outline_color", Color(0.1, 0.04, 0.02))
-	l.add_theme_constant_override("outline_size", outline)
+	l.add_theme_constant_override("outline_size", mini(2, outline))
 	return l
 
 ## Portraits down the left: as many columns as it takes to fit everyone.
@@ -468,7 +513,7 @@ func _build_portrait_grid() -> void:
 	grid.add_theme_constant_override("h_separation", int(gap))
 	grid.add_theme_constant_override("v_separation", int(gap))
 	var grid_w := _columns * best + (_columns - 1) * gap
-	grid.position = Vector2(40 + (area.x - grid_w) * 0.5, 170)
+	grid.position = Vector2(43 + (area.x - grid_w) * 0.5, 162)
 	add_child(grid)
 	for i in count:
 		var c: Dictionary = GameManager.ROSTER[i]
@@ -485,7 +530,8 @@ func _build_portrait_grid() -> void:
 		face.position = Vector2(6, 6)
 		face.size = Vector2(best - 12, best - 12)
 		tile.add_child(face)
-		var tag := _label(c["name"], 20 if best >= 120.0 else 16, Color.WHITE, 5)
+		var short_name: String = c["name"].get_slice(" ", c["name"].count(" ")) if c["id"] != "golf" else "Carl & Mavis"
+		var tag := _label(short_name, 19, UI.PAPER, 0)
 		tag.clip_text = true
 		tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		tag.position = Vector2(2, best - 6)
@@ -506,7 +552,7 @@ func _set_tile_face(i: int) -> void:
 
 func _tile_style(selected: bool) -> StyleBoxFlat:
 	var st := StyleBoxFlat.new()
-	st.bg_color = Color(0.3, 0.2, 0.05, 0.85) if selected else Color(0, 0, 0, 0.45)
+	st.bg_color = Color("583250") if selected else UI.PANEL
 	st.border_color = GOLD if selected else Color(1, 1, 1, 0.25)
 	st.set_border_width_all(5 if selected else 2)
 	st.set_corner_radius_all(12)
@@ -517,8 +563,12 @@ func _show(index: int, with_sound := true) -> void:
 	_index = wrapi(index, 0, GameManager.ROSTER.size())
 	var c: Dictionary = GameManager.ROSTER[_index]
 	_name.text = String(c["name"]).to_upper()
+	var size := 60
+	while size > 36 and UI.font(true).get_string_size(_name.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > 586.0:
+		size -= 2
+	_name.add_theme_font_size_override("font_size", size)
 	_tagline.text = c["tagline"]
-	_ride.text = "Ride:  %s" % c["ride"]
+	_ride.text = c["ride"].to_upper()
 	var w := RacerStats.weapon_for(c["id"])
 	_weapon_name.text = w.get("name", "")
 	_weapon_desc.text = w.get("desc", "")
@@ -544,10 +594,11 @@ func _show(index: int, with_sound := true) -> void:
 		_tiles[_index].scale = Vector2.ONE * 1.12
 		create_tween().tween_property(_tiles[_index], "scale", Vector2.ONE, 0.2).set_trans(Tween.TRANS_BACK)
 	if _pivot:
-		_pivot.rotation.y = 0.6
+		_spin_wait = 2.6
+		_pivot.rotation.y = 0.56
 		_frame_racer(true)
 	if with_sound:
-		Sfx.play("item_tick", null, -6.0, 0.0)
+		Sfx.play("ui_move", null, -6.0, 0.0)
 		_name.pivot_offset = Vector2(0, _name.size.y * 0.5)
 		_name.scale = Vector2.ONE * 1.12
 		create_tween().tween_property(_name, "scale", Vector2.ONE, 0.2).set_trans(Tween.TRANS_BACK)
@@ -567,6 +618,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("ui_cancel"):
 		_busy = true
+		Sfx.play("ui_back", null, -6.0, 0.0)
 		GameManager.go_to(GameManager.TITLE_SCENE)
 	elif event.is_action_pressed("ui_accept") or event.is_action_pressed("hop"):
 		_confirm()
@@ -597,10 +649,12 @@ func _step_rows(dir: int) -> void:
 
 ## Hero pose, snapshot for the HUD portrait, then off to the race.
 func _confirm() -> void:
+	if _busy:
+		return
 	_busy = true
 	var c: Dictionary = GameManager.ROSTER[_index]
 	GameManager.selected_character = c["id"]
-	Sfx.play("item_get", null, -3.0, 0.0)
+	Sfx.play("ui_accept", null, -3.0, 0.0)
 	var v := _vehicles[_index]
 	if v.rider:
 		v.rider.celebrate()

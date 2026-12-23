@@ -81,16 +81,13 @@ func _update_slam(delta: float) -> void:
 		return
 	if _slam_t >= 0.0:
 		var was := _slam_t
-		# Prune Juice: everything a bit quicker.
-		var prune: bool = d.get("prune_time") != null and d.prune_time > 0.0
-		_slam_t += delta / (maxf(d.strike_time * 2.0, slam_time) * (0.7 if prune else 1.0))
+		_slam_t += delta / maxf(d.strike_time * 2.0, slam_time)
 		# The hit lands as the frame comes crashing down.
 		if was < 0.8 and _slam_t >= 0.8 and not _slam_hit:
 			_land_slam(d)
 		if _slam_t >= 1.0:
 			_slam_t = -1.0
-			var prune_cd: bool = d.get("prune_time") != null and d.prune_time > 0.0
-			_slam_cd = d.attack_cooldown * randf_range(1.0, 1.6) * (0.5 if prune_cd else 1.0)
+			_slam_cd = d.attack_cooldown * randf_range(1.0, 1.6)
 		return
 	_slam_cd -= delta
 	if _slam_cd > 0.0 or locked or finished or d._stagger > 0.5:

@@ -83,7 +83,7 @@ func _physics_process(delta: float) -> void:
 	if not on or locked:
 		return
 	var reach := blade_range * (d.attack_range / 1.8) + (0.4 if d.chainsaw_time > 0.0 else 0.0)
-	var interval := d.attack_cooldown * bite_share * (0.5 if d.prune_time > 0.0 else 1.0)
+	var interval := d.attack_cooldown * bite_share
 	var at := _blade_pos()
 	for o in get_tree().get_nodes_in_group("derby_drivers"):
 		var other := o as FredDriver

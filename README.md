@@ -1,9 +1,6 @@
 # Senior Citizen Derby
 
-3D ragdoll racing, built with **Godot 4.6** (Jolt physics). Fred, in his tinfoil hat, sprints
-behind a shopping cart around a test track against his evil twin, Doppel-Fred. Fred is an
-**active ragdoll**: his body is always physics, with "muscles" chasing his run animation, so he
-wobbles, stumbles and flops. Hit things hard enough and his muscles give out completely.
+A 12-racer arcade game built with **Godot 4.6** and Jolt Physics. Pick one of 11 rides and race around the dog park or down the nursing-home hallway. The active ragdolls try to hold their poses while the vehicles turn, jump and collide.
 
 Open the folder in Godot (Project Manager > Import > pick `project.godot`) and press **F5**.
 
@@ -11,29 +8,38 @@ Open the folder in Godot (Project Manager > Import > pick `project.godot`) and p
 
 | Action | Keyboard | Gamepad |
 |---|---|---|
-| Push (run) | W / Up | Right trigger |
+| Accelerate | W / Up | Right trigger |
 | Brake / reverse (hops off if riding) | S / Down | Left trigger |
 | Steer | A, D / Left, Right | Left stick |
 | Drift (hold while steering) | Shift | RB / R1 |
 | Hop on / off the cart (coast) | Space | A / Cross |
-| Bail out (launch Fred) | E | Y / Triangle |
-| Respawn at last checkpoint: hold (tap after the finish to race again) | R (hold) | Back / Select |
-| Cycle camera | C | B / Circle |
-| Pause | Esc | Start |
+| Bail out | E | Y / Triangle |
+| Respawn at the last checkpoint | Hold R | Hold Back / Select |
+| Nitro (hold) | F | Click either stick |
+| Use item | Q / Ctrl | X / Square |
+| Hold for race order | Tab | LB / L1 |
+| Cycle camera or skip a limb shot | C | B / Circle |
+| Pause or resume | Esc | Start |
+| Race again after finishing | R | Back / Select |
+| Change racer after finishing | Esc | Start |
 | Fullscreen on/off (starts fullscreen) | F11 or Alt+Enter | |
 
-Rebind in **Project > Project Settings > Input Map**. Scripts only use the action names.
+Rebind driving controls in **Project > Project Settings > Input Map**. The game adds `use_item`, `boost` (nitro) and `standings` at startup if they have no project binding.
 
 ## How it plays
 
-* **Drift:** hold Shift while steering at speed to slide through a corner. Sparks fly off the back
-  wheels and grow the longer you hold it: white, then yellow (0.6 s), orange (1.4 s) and blue (2.3 s),
-  with a tick at each step. Let go of Shift to cash it in for a boost of 1.0 / 1.8 / 2.8 s. Every boost starts with an instant shove (`boost_kick`). Hit a wall or
-  get airborne and the drift is lost. The bar under the hips bar shows the charge, then the boost burning.
-  Tune it in the vehicle's **Drift** group (`drift_tiers`, `drift_boosts`, `drift_grip`, `drift_spin`).
-* **Nitro:** no longer always on. It's the **Nitro Tank** item from the pill boxes: a 3 s rocket boost
-  (2.4x push, 70% higher top speed, flames, wider camera). Boosting into a wall = guaranteed wipeout.
-  Slow Race only removes the old always-on booster: Nitro Tanks and drift boosts still work there, scaled down with everything else.
+* **Launch** — Press the accelerator when the countdown prompt turns green and hold through GO for a 0.8 s boost. Holding gas from the start misses the timing window.
+* **Steering and brakes** — Small stick inputs make fine adjustments. Heavier vehicles take longer to turn in. The brake takes priority over the accelerator. Release the accelerator and hold the brake for 0.23 s at a stop to reverse. The normal reverse limit is 8 km/h.
+* **Drift** — Hold Shift or RB and steer into a bend. Stay on the accelerator for a wide sweep or lift off to turn more sharply. Each charge lights a segment by the speedometer and plays a higher note. Release the drift button while grounded to boost. Brief corrections preserve your charge. Braking, straightening for more than 0.32 s or losing contact for more than 0.35 s cancels it.
+
+  | Charge time | Boost |
+  |---|---|
+  | 0.6 s | 1.0 s |
+  | 1.4 s | 1.8 s |
+  | 2.3 s | 2.8 s |
+
+* **Nitro** — Every racer has a tank, shown under the speedometer. Hold F (or click a stick) to burn it: 2 to 3x push, 50 to 90% higher top speed, flames and a wider camera, depending on the racer's Nitro stat. It lasts about 2 to 5 s and refills on its own when you let go. Braking cuts it. Boosting into a wall usually means a wipeout. Bots fire theirs on clear straights (`tank_chance` on the AI node).
+  The **Nitro Tank** item and drift boosts are extra: they don't use the tank. Slow Race has no tank (`nitro_tank_enabled` on the vehicle), only those two, scaled down with everything else.
 * **Pushing:** Fred runs behind the cart (top speed `top_speed_kmh`, 24 km/h). His push-run
   animation speeds up with the cart and leans into turns.
 * **Riding:** press Space at speed and Fred hops onto the back of the cart for a little kick and a
@@ -42,11 +48,10 @@ Rebind in **Project > Project Settings > Input Map**. Scripts only use the actio
   other cart) take health, and every hit makes Fred's muscles go weak for a moment (stagger).
   If his body gets snagged more than 1.2 m away from the cart, he loses his grip. After 3 s without damage it slowly regenerates. At 0, or if the cart
   ends up upside down, Fred goes ragdoll and keeps his momentum. He respawns 3 s later.
-* **Doppel-Fred:** an AI racer (purple tint, name tag) following the `RacingLine` path in the
-  track. Tune him with `skill` and `hop_chance` on `Rival/AI` in `race.tscn`.
-* **Race:** 3-2-1 countdown, 3 laps, 4 checkpoints, live position. Fred's portrait sits in the
-  corner (flashes red when hurt, greys out when knocked out). Win and you get the victory screen
-  with his victory portrait.
+* **Bot driving** — Each bot aims farther ahead at speed. It scores five possible lanes for traffic, hazards, distance from its preferred line and the cost of changing lanes. Bots anticipate bends, release drifts on corner exits, and save nitro for a clear run. The hallway uses an open path, longer lane holds and fewer brake inputs on the straight. Tune `look_ahead`, `skill`, `rubber_band`, `hop_chance` and `nitro_chance` on the AI node.
+* **Race HUD** — Place, lap and time stay at top left. Hold Tab or LB to see the full field. Your rider's health and the ride's condition are at bottom left. The item slot and candy count are at top right. After the finish, your result stays fixed while the standings fill in as each racer crosses the line.
+
+* **Course map** — Under the item slot, the course from above with every racer's face where they are on it. You have the gold ring, and knocked-out racers go dark. It is drawn from `Track/RacingLine` (`scripts/ui/course_map.gd`), so any new track with a racing line gets one. A sprint runs from the bottom of the map to the finish at the top.
 
 ## Goofy legs
 
@@ -109,38 +114,51 @@ The race now takes place in a dog park (`scenes/tracks/dog_park.tscn`, built by 
 | Item | What it does |
 |---|---|
 | Dentures | Chattering teeth fly forward, home in on the racer just ahead of you and clamp onto an arm or leg like the dog. They shake them off by mashing A/D or boosting. Otherwise the limb comes off. |
-| Painkillers | A blue bubble that soaks up the next hit: a punch, kick, can, saw, dog, dentures, blast or big crash. |
-| Prune Juice | A "POW" fist floats over your head. Your next punch or kick launches the victim off their vehicle at high speed. |
+| Painkillers | A blue bubble that soaks up the next hit: a punch, kick, can, saw, dog, dentures or big crash. |
 | Chainsaw Cane | 30 s of a motorised cane in your right hand. Longer reach, and every hit cuts off a limb. |
 | Prosthetic Limb | Instantly reattaches every missing limb with chrome sleeves. Got all your limbs? You lob the spare leg at the nearest racer instead, in a high arc with a red ring on the floor where it'll land. |
 | Nitro Tank | A 3-second rocket boost (`nitro_item_seconds` on the vehicle). |
-| Airborne | An air horn pops up over your head and honks for about a second while a red ring pulses round you, then everyone inside the ring (4.5 m) gets launched far away. |
 
-Items live in `scripts/items/item_catalog.gd` (names and icons) and `scripts/items/item_effects.gd` (what they do, blast radius, chainsaw time). The dentures are `scripts/items/dentures_projectile.gd`. Icons are drawn by `tools/make_item_icons.py`.
+Items live in `scripts/items/item_catalog.gd` (names and icons) and `scripts/items/item_effects.gd` (what they do, chainsaw time). The dentures are `scripts/items/dentures_projectile.gd`. Icons are drawn by `tools/make_item_icons.py`.
 
 A second dog, **Biscuit** (black and white), guards the north-west corner. Each dog's `dog_name`, `fur_color` and `patch_color` are on its node.
 
 ## The racers
 
-Five racers line up now. The HUD lists everyone's place top-left (you're the yellow line with the `>`), and your own place is shown big beside the portrait bottom-left.
+Eleven playable entries race alongside Doppel-Fred. The [concept gallery](docs/concept/cast/index.html) is the art reference for the cast. The following are some of the starting lineup.
 
-* **Fred** (you) pushes his shopping cart.
+* **Fred** pushes his shopping cart.
 * **Doppel-Fred** (AI), the purple copy.
-* **Gail** (AI, `scenes/characters/gail.tscn` on `scenes/vehicles/wheelchair.tscn`): a grandma in a jet-powered wheelchair with a red cap. She punches anyone right next to her and lobs soup cans (`scenes/props/soup_can.tscn`) at racers 2 to 12 m away (`can_throw`, `throw_range`, `throw_cooldown`, `throw_damage`). A can does damage, a shove, and can hurt the arm or leg it hits. Her nitro is a big rear jet booster (stronger than a cart's, with its own engine roar).
-* **Scooter Stan** (AI, `scenes/characters/stan.tscn` on `scenes/vehicles/mobility_scooter.tscn`): a flat-capped gent on a red mobility scooter, hands on the handlebars (`sit_hands = handlebars`). Punches and kicks.
-* **Gurney Gary** (AI, `scenes/characters/gary.tscn` on `scenes/vehicles/stretcher.tscn`): lies back on a rolling hospital stretcher in a full body cast (**Look > body_cast**), propped up on his elbows to see ahead. He jousts with an IV pole in his right hand (**Brawling > iv_lance**, `lance_reach` 2 m, `lance_range` 3.2 m): longer reach, 1.3x damage and a much bigger shove than a fist. Up close he still punches and kicks.
+* **Gail** (`scenes/characters/gail.tscn` on `scenes/vehicles/wheelchair.tscn`): a grandma in a jet-powered wheelchair with a red cap. She punches anyone right next to her and lobs soup cans (`scenes/props/soup_can.tscn`) at racers 2 to 12 m away (`can_throw`, `throw_range`, `throw_cooldown`, `throw_damage`). A can does damage, a shove, and can hurt the arm or leg it hits. Her nitro is a big rear jet booster (stronger than a cart's, with its own engine roar).
+* **Scooter Stan** (`scenes/characters/stan.tscn` on `scenes/vehicles/mobility_scooter.tscn`): a flat-capped gent on a red mobility scooter, hands on the handlebars (`sit_hands = handlebars`). Punches and kicks.
+* **Gurney Gary** (`scenes/characters/gary.tscn` on `scenes/vehicles/stretcher.tscn`): lies back on a rolling hospital stretcher in a full body cast (**Look > body_cast**), propped up on his elbows to see ahead. He jousts with an IV pole in his right hand (**Brawling > iv_lance**, `lance_reach` 2 m, `lance_range` 3.2 m): longer reach, 1.3x damage and a much bigger shove than a fist. Up close he still punches and kicks.
 
 Gail and Gary are stand-ins: Fred's mesh in a solid colour with a procedural hat or bandage, so they're plain humanoids until real models exist. They use the same active-ragdoll driver as Fred (`fred_driver.gd`) with **Seat > pose_mode** set to `sit` or `recline`, and **Look > body_color / accessory**. **Seat > can_punch / can_kick** pick their attacks. Their vehicles share the cart's physics but can't be hopped on (`can_hop` off). Both vehicle scenes are generated by `tools/build_vehicles.py`.
 
+### Scooter Stan in Blender
+
+[Stan's editable Blender file](docs/concept/cast/stan.blend) includes the skinned racer and an assembled scooter. The game loads the rider, shell and wheel from `assets/models/characters/stan/`. The wheels follow the four suspension nodes. The character uses the existing 28-joint rig and 10 clips. Separate vertex-colored shells keep the ragdoll pieces independent. The [concept sheet](docs/concept/cast/stan.png) shows his original design.
+
+Blender opens on the `Scooter Seat (preview)` action, a still pose taken from the in-game ragdoll with the hands and feet settled on their contact points. It stays in the Blender file. Godot poses Stan live. Use **Show Overlays** to see the rig, or select the Armature in the Outliner. The rider has 8,204 triangles, the scooter body 2,888 and each wheel 540.
+
+To regenerate from source, run `blender -b --factory-startup --python tools/build_stan.py` with Blender 4.5 from the repository root. The generator uses the original Fred GLB for the bind pose and animation data. It overwrites the generated GLBs and the Blender file. Save hand edits in a separate working copy first. The Godot vehicle scene and physics are built by `tools/build_vehicles.py`.
+
 ## Sound effects
 
-Placeholder sounds (generated, all `.wav`) live in `assets/sfx/` and play through `scripts/audio/sfx.gd` (`Sfx.play("punch", position)`). To swap in better ones, just replace the file with the same name:
+The race plays `assets/audio/music/The Ringmaster's Escape.wav` from GO and fades the loop out at the finish. The title demo and character select stay music-free. Pause to adjust race music, impact effects, vehicle sounds and game cues independently.
+
+One-shots and loops live in `assets/sfx/`. Rebuild the new cues with `python tools/make_derby_sfx.py` and NumPy. The local rider's rolling and skid sounds respond to speed, throttle, braking and surface contact.
 
 | File | When |
 |---|---|
-| `beep`, `beep_go` | countdown and GO |
+| `grid_tick`, `grid_go` | countdown and GO |
+| `scooter_motor`, `casters`, `tire_scrub` | running gear and slides |
+| `drift_1`, `drift_2`, `drift_3` | drift charge tiers |
+| `candy_pickup`, `item_ready`, `checkpoint` | pickup and course cues |
+| `ui_move`, `ui_accept`, `ui_back` | menu navigation |
+| `cutaway` | limb shot |
 | `fanfare` | you cross the finish line |
-| `crash` | hard hits and landings |
+| `suspension`, `metal_crumple`, `crash` | layers added as impact strength rises |
 | `boost_start` | nitro kicks in (soft whoosh) |
 | `boost_fred`, `boost_doppel`, `boost_gail`, `boost_gary` | each racer's own booster loop while nitro burns. Set per character with **boost_sound / boost_pitch / boost_volume_db** on the character scene. Regenerate with `tools/make_boost_sfx.py` |
 | `swing`, `punch`, `kick` | brawling |
@@ -157,15 +175,22 @@ assets/
   models/characters/fred/fred.glb       Fred, Mixamo rig + 10 animations (from your upload)
   models/characters/fred/fred_hat.glb   His tinfoil hat (given a foil material in code)
   models/vehicles/shopping_cart.glb     The cart
-  ui/portraits/                         fred_portrait.png (HUD), fred_victory.png (win screen)
-  textures/ materials/ audio/ fonts/    Empty, ready for more
-docs/concept/                           Reference art (fred_ref, gail_concept). Godot ignores this folder.
+  models/characters/stan/               Scooter Stan and his vehicle
+  ui/portraits/                         Cast portrait atlas and Fred's victory art
+  audio/music/                          Race soundtrack
+docs/concept/                           Reference sheets, capsule and editable Stan source
 scenes/
-  race/race.tscn                Main scene: track, Player cart, Rival cart + AI, camera, race logic, HUD
+  ui/title.tscn                 Main scene with mode select and live AI race
+  ui/character_select.tscn      Roster, stats and live 3D preview
+  race/race.tscn                Three laps of the dog park
+  race/slow_race.tscn           One-way sprint through the nursing home
+  race/super_race.tscn          Three laps of the speedway at double speed
   race/checkpoint.tscn          Lap gate (Area3D). Index 0 = start/finish
   tracks/test_track.tscn        Greybox oval: ramps, speed bumps, crates, RacingLine path
   vehicles/shopping_cart.tscn   VehicleBody3D: cart model, 4 caster wheels, DriverAnchor, DriverShape
   characters/fred.tscn          Fred (animated + ragdoll)
+  characters/stan.tscn          Stan on the shared ragdoll rig
+  vehicles/mobility_scooter.tscn    Stan's scooter and suspension
   characters/fred_doppelganger.tscn  Same Fred with tint and name tag
   props/crate.tscn              Knock-over physics prop
   ui/hud.tscn                   Place, lap, time, health, portrait, messages, victory screen
@@ -175,10 +200,14 @@ scripts/
   characters/derby_driver.gd     Base class every driver character extends
   characters/fred_driver.gd      Fred's animation tree, ragdoll builder, hat/tint/name tag
   ai/racer_ai.gd                 Follows a Path3D racing line, hops on straights, unsticks itself
-  camera/chase_camera.gd         Chase cam; follows the ragdoll after a knockout
+  camera/chase_camera.gd         Chase, knockout, limb shots and room constraints
+  camera/racer_visibility.gd     Fades riders blocking the camera
+  audio/rolling_audio.gd         Motors, wheel rattle and tire scrub
   race/race_manager.gd           Countdown, checkpoints, laps, positions, respawning
   race/checkpoint.gd
-  ui/hud.gd
+  ui/hud.gd                      Race status and controls
+  ui/race_pause.gd               Camera, controls and audio mix
+  ui/race_results.gd             Live finish order and replay options
 ```
 
 ### How the active ragdoll works
@@ -204,8 +233,7 @@ scripts/
   hat offset/scale, `ride_offset` (where he stands when riding), `run_anim_speed`, ragdoll mass.
 * **Nitro** (cart): force and top-speed multipliers while boosting. **Drift**: tiers, boost lengths, grip.
 * **Oomph** (`ChaseCamera`): `nitro_fov_kick`, `shake_strength`. (`RaceManager`): `wipeout_slowmo`.
-* **Doppel-Fred AI**: `skill` (0.95 = slightly slower than you), `rubber_band` (speeds him up
-  when he's behind you and slows him when he's ahead, so races stay close), `look_ahead`, `hop_chance`.
+* **Bots** (`racer_ai.gd`) use `skill` for top speed, `rubber_band` to adjust for the gap to the player, `look_ahead` for steering and `hop_chance` for riding on straights.
 * **Race** (`RaceManager`): laps, auto-respawn delay, lane spacing, countdown.
 
 ### Physics layers
@@ -244,24 +272,25 @@ blocks right in the editor to prototype layouts. For a real track: import the `.
 `Checkpoints` node in order (index 0 = start line). The gate's forward (+Z, blue arrow) is the direction
 the vehicle respawns facing. Point `RaceManager.checkpoints_root` at that node.
 
-### Audio / UI
+## Playtest checks
 
-Sound effects are in `assets/sfx/` (see "Sound effects" above). Put `.ogg` music in `assets/audio/music`.
+Run these from the project root with the Godot 4.6 executable on your PATH. The first command imports the project on a fresh checkout. The smoke scene uses the real vehicle physics, race manager, HUD and audio buses. It checks controls, camera confinement, limb events, music and menu behavior. The last three commands run 60 seconds of bot driving on each course. The final arguments set the random seed and duration in seconds. Physics results can vary between runs.
 
-## Suggested next steps
-
-* Real models for Gail and Gary.
-* Music, grunts on hits, cart rattle tied to speed, a main menu and character select.
-* A real track to replace the greybox.
-* Split-screen.
+```shell
+godot --headless --import
+godot --headless --fixed-fps 60 res://tests/derby_smoke.tscn
+godot --headless --fixed-fps 60 res://tests/derby_smoke.tscn -- --bots park 47 60
+godot --headless --fixed-fps 60 res://tests/derby_smoke.tscn -- --bots hall 331 60
+godot --headless --fixed-fps 60 res://tests/derby_smoke.tscn -- --bots super 47 60
+```
 
 ## Title screen and character select
 
-The game starts at `scenes/ui/title.tscn`: an endless all-AI race round the dog park (race.tscn in demo mode) filmed by `scripts/camera/director_camera.gd`, which cuts between chase, face, side, wheel, orbit, trackside, tower, drone and wide park shots, swaps racers every cut, and jumps to a slow-mo close-up when someone wipes out or loses a limb. Shot lengths and how often each shot comes up are exports on the camera.
+The capsule opens on Fred leading the pack. Leave the title idle to see the AI race and the director's live camera cuts. Press Enter, Space or A to choose a mode. Move around the roster with the arrow keys, WASD or the D-pad. Drag the preview or use the right stick to inspect your racer. Confirm with Enter, Space or A.
 
-Enter / Space / (A) goes to `scenes/ui/character_select.tscn`, where A/D flips between the racers in `GameManager.ROSTER` (Fred, Gail, Gurney Gary), each shown as a turning 3D preview. To add a racer, add a ROSTER entry and a matching vehicle node in race.tscn. `scripts/race/race_setup.gd` (on the race root) hands the controls to the picked racer and gives everyone else an AI. Racers without portrait art get a HUD portrait snapped from their preview.
+`scripts/race/race_setup.gd` (on the race root) keeps the picked racer plus a random draw of the others (`racer_count`, default 8, out of the 12 in the scene), hands the controls to the picked racer and gives everyone else an AI.
 
-In a race: Esc pauses (Q while paused returns to the title), and after the finish R races again or Esc picks another racer. To test a race directly, run race.tscn with F6 (you play as the last pick, Fred by default).
+Use B or Esc to back out of selection. Press Esc or Start to pause a race. While paused, Q returns to the title and B resumes. After the finish, use the two buttons on the result card or the controls above. To test a race directly, open `race.tscn` and press F6.
 
 
 ## Modes
@@ -270,15 +299,30 @@ Enter on the title screen opens **Choose your mode**:
 
 * **Story**: coming soon (the button just wobbles).
 * **Race**: character select, then the dog park (`scenes/race/race.tscn`).
-* **Slow Race**: character select, then `scenes/race/slow_race.tscn`. The always-on booster is gone (Nitro Tanks and drift boosts still work) and everyone moves at quarter speed (`slow_race` / `slow_speed_mult` on the race root, applied through `DerbyVehicle.speed_mult`). It's a one-way sprint (`RaceManager.point_to_point`) down a 230 m nursing-home hallway, from the lounge to the dining hall, with pill boxes, laundry carts, wet-floor signs and a flickering light or two.
+* **Slow Race**: character select, then `scenes/race/slow_race.tscn`. There is no nitro tank to fire (Nitro Tank items and drift boosts still work) and everyone moves at quarter speed (`slow_race` / `slow_speed_mult` on the race root, applied through `DerbyVehicle.speed_mult`). It's a one-way sprint (`RaceManager.point_to_point`) down a 230 m nursing-home hallway, from the lounge to the dining hall, with pill boxes, laundry carts, wet-floor signs and a flickering light or two.
+
+* **Superspeed**: character select, then `scenes/race/super_race.tscn`: three laps of the Golden Years Speedway at double the dog park's speed (`super_race` / `super_speed_mult` on the race root, applied through `DerbyVehicle.speed_mult`). Brakes and crash thresholds scale up to match, and bots look further ahead. The 590 m lap has sweeping bends, stair lifts, a jump on the right of the back straight and four saws at the edges.
+
+The speedway and super_race.tscn are generated by `tools/build_speedway.py` (looks in `scripts/tracks/speedway_decor.gd`). To reshape the circuit, edit `CORNERS` (x, z, bend radius) and run it again. Also re-run it after changing race.tscn.
 
 `GameManager.mode` remembers the pick and `GameManager.race_scene()` returns the matching scene. The hallway and slow_race.tscn are generated by `tools/build_nursing_home.py` (decor in `scripts/tracks/nursing_home_decor.gd`). Re-run it after changing race.tscn so Slow Race gets the same racers.
 
 
 ## Pause menu and settings
 
-Esc pauses. The pause menu has camera distance, camera height, field of view, screen shake, **Limb killcam** (Off / Rare / Sometimes / Always) and **Wipeout slow-mo**, plus Resume, Reset to defaults and Quit to title. Settings are saved to `user://settings.cfg` (`GameManager.settings`, `setting()`, `set_setting()`). The killcam now defaults to Sometimes: a 50% chance per limb, at most once every 10 s (Rare is 25% and 20 s; see `GameManager.KILLCAM_LEVELS`).
+Esc or Start pauses. Adjust camera distance, height, field of view, shake, limb shots, wipeout slow motion and the four audio levels. Settings are saved to `user://settings.cfg`. The limb camera defaults to Sometimes, a 50% chance with at least 10 seconds between shots. Off, Rare and Always are available. Press C or B to skip a close-up. The hallway camera stays between the walls and below the hanging signs, including when chasing a flying limb. When you reverse into a wall the camera slides sideways to keep you in frame. On the park track the camera lifts over ramps as you land. A racer passing directly between you and the lens briefly fades.
 
-## Vehicle wear and explosions
+## Story mode: the Sunny Acres hub (early preview)
 
-`scripts/vehicles/vehicle_wreck.gd` is added to every vehicle as a "Wreck" child by race_setup.gd. Every hit the vehicle takes also wears its chassis down (220 points, no healing mid-race). Below 60% the vehicle blinks red, faster the closer it gets to 15%. At 15% a 3-2-1 countdown starts over it, then it explodes: the rider is blasted off, anyone within 4 m gets thrown and hurt, and the vehicle comes back repaired when it respawns. The HUD shows the player's ride condition under the hips bar. Tune it on the script's exports.
+Story on the mode menu goes to character select and then `scenes/adventure/hub.tscn`: the grounds of Sunny Acres, where you drive your racer around freely. `scripts/adventure/hub.gd` builds the whole place in code from placeholder boxes (lawn, paths, fountain, trees, ramps, the main building, balls and crates to smash) and borrows the picked racer from race.tscn.
+
+Four doors stand round the grounds (`DOORS` in hub.gd for where, `GameManager.ADVENTURE_TRACKS` for what is behind them):
+
+| Door | Race | Opens with |
+|---|---|---|
+| Dog Park (east gate) | race.tscn | open from the start |
+| East Wing Hallway | slow_race.tscn | 1 bingo token |
+| Cafeteria | not built yet | (2 tokens) |
+| Pool Deck (west gate) | not built yet | (3 tokens) |
+
+Drive into an open door to race. Finishing 1st earns that door's **bingo token** (once per door); Esc on the results screen, or "Back to Sunny Acres" on the pause menu, returns you to the hub outside the door you used. Tokens are saved to `user://adventure.cfg` (`GameManager.bingo_tokens`, `award_token()`, `reset_adventure()`). In the hub, R puts you back on your ride and Esc returns to the title. To add an area, add an `ADVENTURE_TRACKS` entry with its scene and a `DOORS` entry with its position.

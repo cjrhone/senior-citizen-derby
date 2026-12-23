@@ -34,6 +34,9 @@ signal item_used(item_id: String)
 @export_group("Driving")
 @export var max_engine_force := 260.0
 @export var max_reverse_force := 140.0
+@export var reverse_kmh := 8.0
+@export var reverse_delay := 0.23
+@export var turn_in_seconds := 0.16
 @export var max_brake := 4.0
 @export var max_steer_angle := 0.5 ## Radians, at walking speed.
 @export var steer_speed := 3.0
@@ -57,16 +60,18 @@ signal item_used(item_id: String)
 @export var push_drag := 0.25
 
 @export_group("Nitro")
-## Off in Slow Race: no boosters at all.
+## Allows items and earned boosts.
 @export var nitro_enabled := true
-## Scales top speed and push force on top of the racer's stats (Slow Race: 0.5).
+## Scales top speed and push force on top of the racer's stats.
 var speed_mult := 1.0
-## Boosts no longer come from a refilling tank on Shift. They come from the
-## Nitro item (add_boost) and from drifting (hold Shift while steering, let go
-## for a boost that grows with how long you held it). The nitro_* values below
-## still set how hard a boost pushes.
+## The nitro button burns a tank that refills when it's released (off in Slow
+## Race). The Nitro item and drift boosts (add_boost) come on top, don't use
+## the tank, and push just as hard.
+@export var nitro_tank_enabled := true
 @export var nitro_capacity := 100.0
-@export var nitro_burn := 30.0 ## Per second while boosting.
+@export var nitro_burn := 30.0 ## Per second while the button is held.
+## Least fuel needed to light it, so an empty tank doesn't sputter.
+@export var nitro_min_start := 12.0
 @export var nitro_regen := 7.0 ## Per second while not boosting.
 @export var nitro_force_mult := 2.4
 @export var nitro_top_speed_mult := 1.7
@@ -88,6 +93,9 @@ var speed_mult := 1.0
 @export var drift_grip := 0.3
 ## How much tighter the cart rotates while drifting.
 @export var drift_spin := 1.7
+## Fraction of steering authority at full throttle during a power slide.
+## Ease off the accelerator to tighten the radius.
+@export_range(0.4, 1.5) var drift_power_turn := 0.74
 ## Seconds the Nitro item boosts for.
 @export var nitro_item_seconds := 3.0
 ## Instant shove when a boost starts (m/s added forward, up to the boosted
@@ -160,11 +168,14 @@ var input_steer := 0.0 ## +1 = left.
 var input_hop := false ## Edge-triggered: true for one tick toggles riding.
 var input_bail := false
 var input_drift := false ## Held (Shift).
+var input_nitro := false ## Held (F).
 var input_use_item := false ## Edge-triggered.
 
 var health := 100.0
 var riding := false
+## Fuel left in the tank (0..nitro_capacity).
 var nitro := 100.0
+var _tank_lit := false
 ## Candies collected this race (0..CANDY_MAX).
 var candy := 0
 var nitro_active := false
@@ -175,6 +186,9 @@ var drifting := false
 var drift_time := 0.0
 var _drift_dir := 0.0
 var _drift_lost := 0.0
+var _drift_straight := 0.0
+var _brake_hold := 0.0
+var _turn := 0.0
 var _drift_fx: Array[CPUParticles3D] = []
 var _drift_mats: Array[StandardMaterial3D] = []
 var finished := false
@@ -210,6 +224,8 @@ func _ready() -> void:
 	if rider == null and driver_scene:
 		rider = driver_scene.instantiate() as DerbyDriver
 		rider.name = "Driver"
+		if player_controlled and rider is FredDriver:
+			rider.nametag = ""
 		add_child(rider)
 	if rider:
 		# Speed, handling, attack speed etc. come from the racer's stats.
@@ -224,6 +240,10 @@ func _ready() -> void:
 	tuned_load = _rider_load(rider, false)
 	_build_boost_sound()
 	_build_drift_fx()
+	if player_controlled:
+		var audio := preload("res://scripts/audio/rolling_audio.gd").new()
+		audio.name = "RollingAudio"
+		add_child(audio)
 	if rider:
 		rider.limb_lost.connect(func(limb): limb_lost.emit(limb))
 		rider.seat_on(self, anchor)
@@ -303,7 +323,8 @@ func has_rider() -> bool:
 
 
 func speed_kmh() -> float:
-	return linear_velocity.length() * 3.6
+	# Falling off a jump shouldn't wind up the speedometer or cut the motor.
+	return Vector2(linear_velocity.x, linear_velocity.z).length() * 3.6
 
 
 func forward_speed() -> float:
@@ -322,15 +343,21 @@ func _physics_process(delta: float) -> void:
 			use_item()
 	else:
 		nitro_active = false
+		_tank_lit = false
 		boost_time = 0.0
 		_end_drift(false)
 		if rider:
 			rider.set_nitro(false)
 		engine_force = 0.0
 		steering = move_toward(steering, 0.0, steer_speed * delta)
+		_turn = 0.0
+		_brake_hold = 0.0
 		brake = max_brake if (finished or locked) else 0.3
 	if rider:
 		rider.update_drive_state(forward_speed(), steering / max_steer_angle, riding)
+	if not _tank_lit and nitro < nitro_capacity:
+		nitro = minf(nitro + nitro_regen * delta, nitro_capacity)
+		nitro_changed.emit(nitro, nitro_capacity)
 	_update_rider_load()
 	_stabilize()
 	_assist_grip()
@@ -399,7 +426,8 @@ func _read_player_input() -> void:
 	input_steer = Input.get_axis("steer_right", "steer_left")
 	input_hop = Input.is_action_just_pressed("hop")
 	input_bail = Input.is_action_just_pressed("eject")
-	input_drift = Input.is_action_pressed("nitro") # Shift: drift
+	input_drift = Input.is_action_pressed("nitro") # Shift: drift (the action kept its old name)
+	input_nitro = Input.is_action_pressed("boost") # F: nitro tank
 	input_use_item = Input.is_action_just_pressed("use_item")
 
 
@@ -412,9 +440,11 @@ func _drive(delta: float) -> void:
 	var brake_force := 0.0
 	_update_drift(delta)
 	boost_time = maxf(boost_time - delta, 0.0)
-	nitro_active = nitro_enabled and boost_time > 0.0
+	_update_tank(delta)
+	nitro_active = nitro_enabled and (boost_time > 0.0 or _tank_lit)
 	var sweet := candy_mult()
 	var top := top_speed_kmh * speed_mult * sweet * (nitro_top_speed_mult if nitro_active else 1.0)
+	var taper := maxf(1.0, 4.0 * speed_mult)
 	# Missing legs (or arms) slow the pushing down.
 	var mobility := rider.get_mobility() if rider else 1.0
 	if riding:
@@ -422,22 +452,30 @@ func _drive(delta: float) -> void:
 		if input_brake > 0.5:
 			set_riding(false)
 		if nitro_active:
-			var headroom := clampf((top - speed_kmh()) / 4.0, 0.0, 1.0)
+			var headroom := clampf((top - speed_kmh()) / taper, 0.0, 1.0)
 			force = max_engine_force * speed_mult * nitro_force_mult * nitro_force_riding * headroom
 	else:
 		if input_throttle > 0.0 or nitro_active:
 			# Taper off near top speed instead of switching on and off.
-			var headroom := clampf((top - speed_kmh()) / 4.0, 0.0, 1.0)
+			var headroom := clampf((top - speed_kmh()) / taper, 0.0, 1.0)
 			var throttle := 1.0 if nitro_active else input_throttle
 			if not nitro_active:
-				headroom = clampf((top * maxf(mobility, 0.3) - speed_kmh()) / 4.0, 0.0, 1.0)
+				headroom = clampf((top * maxf(mobility, 0.3) - speed_kmh()) / taper, 0.0, 1.0)
 			force = throttle * max_engine_force * speed_mult * headroom * (nitro_force_mult if nitro_active else mobility)
-		if input_brake > 0.0:
-			if fwd > 1.0:
-				brake_force = input_brake * max_brake
-			else:
-				force = -input_brake * max_reverse_force
-	engine_force = force * sweet
+	force *= sweet
+	# Brake wins even during a boost. Give a stopped driver a moment to
+	# release the pedal before backing up, and keep reverse at walking pace.
+	if input_brake > 0.0:
+		_brake_hold = _brake_hold + delta if fwd <= 0.15 and input_throttle == 0.0 else 0.0
+		if _brake_hold < reverse_delay or input_throttle > 0.0 or fwd > 0.15:
+			force = 0.0
+			brake_force = input_brake * max_brake
+		else:
+			var room := clampf((reverse_kmh * speed_mult + fwd * 3.6) / 2.0, 0.0, 1.0)
+			force = -input_brake * max_reverse_force * room
+	else:
+		_brake_hold = 0.0
+	engine_force = force
 	brake = brake_force
 
 	# Simple rolling resistance so coasting eventually stops.
@@ -446,17 +484,25 @@ func _drive(delta: float) -> void:
 	apply_central_force(-flat_vel * drag * mass)
 
 	var max_angle := minf(max_steer_angle, atan(_wheelbase * max_yaw_rate / maxf(absf(fwd), 0.1)))
-	var steer_target := input_steer * max_angle
+	var demand := input_steer
+	if player_controlled:
+		# Ease small stick corrections, preserve full lock and center quickly.
+		# The raw axis still counts for shaking off a dog.
+		demand = lerpf(demand, demand * absf(demand), 0.38)
+		var unwind := _turn * demand < 0.0 or absf(demand) < absf(_turn)
+		var ramp := turn_in_seconds * lerpf(0.55, 1.0, clampf(absf(fwd) / 6.0, 0.0, 1.0))
+		_turn = move_toward(_turn, demand, delta / maxf(0.01, ramp * (0.45 if unwind else 1.0)))
+		demand = _turn
+		# Preserve small stick corrections while making a held key carve a
+		# sweep. Lifting off tightens the turn. AI already meters its steering.
+		if drifting and demand * _drift_dir > 0.0:
+			var power := input_throttle * clampf(absf(fwd) / 4.5, 0.0, 1.0)
+			demand /= lerpf(1.0, maxf(1.0, drift_spin / drift_power_turn), power * absf(demand))
+	var steer_target := demand * max_angle
 	if riding:
 		steer_target *= ride_steer_factor
 	steering = move_toward(steering, steer_target, steer_speed * delta)
 
-	# The HUD gauge: drift charge while drifting, boost left while boosting.
-	if drifting:
-		nitro = clampf(drift_time / drift_tiers[drift_tiers.size() - 1], 0.0, 1.0) * 100.0
-	else:
-		nitro = clampf(boost_time / drift_boosts[drift_boosts.size() - 1], 0.0, 1.0) * 100.0
-	nitro_changed.emit(nitro, 100.0)
 	if rider:
 		rider.set_nitro(nitro_active)
 
@@ -512,6 +558,21 @@ func _build_nitro_fx() -> void:
 		_flames.append(p)
 
 
+## Burn the tank while the nitro button is held. An earned boost runs first,
+## so holding the button through one doesn't waste fuel.
+func _update_tank(delta: float) -> void:
+	var held := input_nitro and nitro_enabled and nitro_tank_enabled and input_brake == 0.0
+	if not held or nitro <= 0.0:
+		_tank_lit = false
+	elif nitro >= nitro_min_start:
+		_tank_lit = boost_time <= 0.0
+	elif boost_time > 0.0:
+		_tank_lit = false
+	if _tank_lit:
+		nitro = maxf(nitro - nitro_burn * delta, 0.0)
+		nitro_changed.emit(nitro, nitro_capacity)
+
+
 # --- Drifting ---------------------------------------------------------------------
 
 ## Add seconds of boost (Nitro item, drift release).
@@ -521,14 +582,17 @@ func add_boost(seconds: float) -> void:
 	var fresh := boost_time <= 0.0
 	boost_time = maxf(boost_time, 0.0) + seconds
 	nitro_active = has_rider()
-	if fresh and has_rider():
+	if fresh and has_rider() and input_brake == 0.0:
 		# Kick it off with a shove forward (capped at the boosted top speed).
 		var fwd := global_basis.z
 		var cap := top_speed_kmh * speed_mult * candy_mult() * nitro_top_speed_mult / 3.6
 		var along := linear_velocity.dot(fwd)
 		var want := minf(maxf(along, 0.0) + boost_kick * speed_mult, cap)
 		if want > along:
-			linear_velocity += fwd * (want - along)
+			var kick := fwd * (want - along)
+			linear_velocity += kick
+			# This deliberate change of speed isn't a collision.
+			_prev_velocity += kick
 
 
 ## 0 = not charged yet, 1..3 = boost tier the current drift has reached.
@@ -544,10 +608,11 @@ func _update_drift(delta: float) -> void:
 	var min_speed := maxf(top_speed_kmh * speed_mult * 0.35, 3.0)
 	var moving := speed_kmh() > min_speed and forward_speed() > 0.5
 	if not drifting:
-		if input_drift and absf(input_steer) > 0.3 and moving and is_grounded():
+		if input_drift and input_brake == 0.0 and absf(input_steer) > 0.3 and moving and is_grounded():
 			drifting = true
 			drift_time = 0.0
 			_drift_lost = 0.0
+			_drift_straight = 0.0
 			_drift_dir = signf(input_steer)
 			Sfx.play("swing", global_position, -8.0 if player_controlled else -16.0, 0.2)
 		return
@@ -557,13 +622,20 @@ func _update_drift(delta: float) -> void:
 		_drift_lost += delta
 	else:
 		_drift_lost = 0.0
-	if not input_drift or _drift_lost > 0.35:
-		_end_drift(input_drift == false and _drift_lost == 0.0)
+	# Allow short corrections, but only charge while carving this corner.
+	var carving := input_steer * _drift_dir > 0.13
+	_drift_straight = 0.0 if carving else _drift_straight + delta
+	if input_brake > 0.0 or _drift_lost > 0.35 or _drift_straight > 0.32:
+		_end_drift(false)
+		return
+	if not input_drift:
+		_end_drift(_drift_lost == 0.0)
 		return
 	var before := drift_tier()
-	drift_time += delta
-	if drift_tier() > before:
-		Sfx.play("item_tick", global_position, -4.0 if player_controlled else -14.0, 0.0)
+	if carving and _drift_lost == 0.0:
+		drift_time += delta
+	if player_controlled and drift_tier() > before:
+		Sfx.play("drift_%d" % drift_tier(), null, -7.0, 0.0)
 	var tier := drift_tier()
 	var cols := [Color(0.9, 0.9, 0.9, 0.7), Color(1.0, 0.85, 0.2), Color(1.0, 0.45, 0.1), Color(0.4, 0.75, 1.0)]
 	var grow := 0.6 + minf(drift_time, drift_tiers[drift_tiers.size() - 1]) * 0.9
@@ -648,6 +720,7 @@ func _build_boost_sound() -> void:
 		return
 	_nitro_loop = Sfx.make_loop(sound, self, -40.0)
 	if _nitro_loop:
+		_nitro_loop.bus = Sfx.MOTORS
 		_nitro_loop.pitch_scale = pitch
 		if not player_controlled:
 			_boost_db -= 4.0 # rivals a bit quieter than you
@@ -676,7 +749,8 @@ func _assist_grip() -> void:
 	var wanted_spin := forward_speed() * tan(steering) / _wheelbase
 	if drifting:
 		# Swing the tail out: turn tighter, and keep turning into the drift.
-		wanted_spin = wanted_spin * drift_spin + _drift_dir * 0.6
+		var lock_in := clampf(input_steer * _drift_dir * 2.0, 0.0, 1.0)
+		wanted_spin = wanted_spin * lerpf(1.0, drift_spin, lock_in) + _drift_dir * 0.42 * lock_in
 	var spin := angular_velocity.dot(up)
 	var state := PhysicsServer3D.body_get_direct_state(get_rid())
 	var inv_i := state.inverse_inertia.y if state else 0.1
@@ -734,7 +808,12 @@ func take_damage(amount: float, reason := "crash") -> void:
 		return
 	health = maxf(health - amount, 0.0)
 	if (reason == "crash" or reason == "landing") and amount > 3.0 and _since_damage > 0.15:
-		Sfx.play("crash", global_position, clampf(-14.0 + amount * 0.4, -14.0, 2.0))
+		var db := clampf(-13.0 + amount * 0.37, -12.0, -1.0) - (0.0 if player_controlled else 4.0)
+		Sfx.play("suspension", global_position, db, 0.12)
+		if amount >= 12.0:
+			Sfx.play("metal_crumple", global_position, db - 2.0, 0.18)
+		if amount >= 28.0:
+			Sfx.play("crash", global_position, db - 3.0, 0.12)
 	_since_damage = 0.0
 	damaged.emit(amount)
 	if rider:
@@ -770,6 +849,8 @@ func respawn_at(xform: Transform3D) -> void:
 	angular_velocity = Vector3.ZERO
 	engine_force = 0.0
 	steering = 0.0
+	_turn = 0.0
+	_brake_hold = 0.0
 	riding = false
 	_prev_velocity = Vector3.ZERO
 	_flip_timer = 0.0
@@ -777,6 +858,7 @@ func respawn_at(xform: Transform3D) -> void:
 	health = max_health
 	health_changed.emit(health, max_health)
 	nitro_active = false
+	_tank_lit = false
 	boost_time = 0.0
 	_end_drift(false)
 	reset_physics_interpolation()

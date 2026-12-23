@@ -67,17 +67,6 @@ d.rectangle([214, 267, 298, 293], fill=(230, 50, 50))
 label(d, "PAINKILLERS", y=430, size=44)
 save(im, "painkillers")
 
-# Prune juice: purple bottle, prune on the label.
-im, d = badge((120, 60, 150, 255))
-d.rounded_rectangle([170, 150, 342, 440], 40, fill=(90, 30, 110), outline=OUTLINE, width=10)
-d.polygon([(210, 150), (302, 150), (282, 90), (230, 90)], fill=(90, 30, 110), outline=OUTLINE)
-d.rectangle([224, 60, 288, 96], fill=(240, 200, 60), outline=OUTLINE, width=8)
-d.rounded_rectangle([186, 240, 326, 370], 18, fill=(250, 235, 200), outline=OUTLINE, width=6)
-d.ellipse([222, 262, 292, 350], fill=(70, 20, 70), outline=OUTLINE, width=5)
-d.line([(257, 262), (270, 240)], fill=(60, 140, 50), width=10)
-label(d, "PRUNE JUICE", y=432, size=44)
-save(im, "prune_juice")
-
 # Chainsaw cane: wooden cane with a chain-toothed blade.
 im, d = badge((210, 120, 40, 255))
 d.arc([120, 60, 240, 180], 180, 360, fill=(120, 70, 30), width=26)        # crook
@@ -104,39 +93,6 @@ d.line([(252, 270), (252, 370)], fill=(255, 255, 255), width=6)
 label(d, "PROSTHETIC", y=428, size=48)
 save(im, "prosthetic")
 
-# Airborne: fizzing tablet with a shockwave burst.
-im, d = badge((90, 190, 240, 255))
-cx, cy = 256, 230
-pts = []
-for i in range(24):
-    r = 170 if i % 2 == 0 else 120
-    a = i / 24 * math.tau
-    pts.append((cx + r * math.cos(a), cy + r * math.sin(a)))
-d.polygon(pts, fill=(255, 230, 90), outline=OUTLINE)
-d.ellipse([cx - 82, cy - 82, cx + 82, cy + 82], fill=(250, 250, 250), outline=OUTLINE, width=10)
-d.line([(cx - 60, cy), (cx + 60, cy)], fill=(180, 180, 190), width=10)
-for bx, by, r in [(150, 110, 16), (370, 120, 12), (390, 330, 18), (120, 340, 12), (300, 70, 10)]:
-    d.ellipse([bx - r, by - r, bx + r, by + r], outline="white", width=6)
-label(d, "AIRBORNE", y=420, size=54)
-save(im, "airborne")
-
-# Power-hit marker shown over a racer's head while Prune Juice is charged.
-im = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-d = ImageDraw.Draw(im)
-pts = []
-for i in range(20):
-    r = 240 if i % 2 == 0 else 160
-    a = i / 20 * math.tau - math.pi / 2
-    pts.append((256 + r * math.cos(a), 256 + r * math.sin(a)))
-d.polygon(pts, fill=(255, 90, 30), outline=OUTLINE)
-# fist
-d.rounded_rectangle([156, 190, 356, 330], 40, fill=(245, 200, 160), outline=OUTLINE, width=10)
-for i in range(3):
-    x = 196 + i * 50
-    d.line([(x, 196), (x, 250)], fill=OUTLINE, width=8)
-d.rounded_rectangle([186, 300, 326, 380], 24, fill=(120, 60, 150), outline=OUTLINE, width=10)  # cuff
-label(d, "POW", y=80, size=78)
-save(im, "power_hit")
 # Nitro Tank: a green oxygen-style tank with a rocket flame out the bottom.
 im, d = badge((230, 80, 60, 255))
 d.polygon([(206, 330), (306, 330), (256, 470)], fill=(255, 200, 60), outline=OUTLINE)

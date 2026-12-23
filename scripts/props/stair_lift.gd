@@ -2,9 +2,10 @@
 extends Node3D
 ## Stair lift booster. Drive onto the glowing pad (under the big arrow sign)
 ## and the lift seat grabs you: it carries you along its wall rail, up over
-## whatever is in the way and back down, at a steady clip. Nobody can hurt
-## you on the ride (no hits, no dogs, no knock-outs), and at the end it
-## drops you off with a full nitro tank and a shove.
+## whatever is in the way and back down, fast. Several racers can ride at
+## once, one seat each, a short gap apart. Nobody can hurt you on the ride
+## (no hits, no dogs, no knock-outs), and at the end it drops you off with a
+## full nitro tank and a shove.
 ##
 ## Local space: the ride runs along +Z from the pad (z = 0) for `length`
 ## metres. The rail is on the wall_side (+1 = +X, -1 = -X). Everything is
@@ -25,19 +26,27 @@ extends Node3D
 		wall_side = v
 		_rebuild()
 ## Ride speed (m/s), scaled by the rider's speed_mult (Slow Race).
-@export var speed := 8.0
+@export var speed := 24.0
+## Gap (m) kept between riders: the next racer boards once the one in front
+## is this far up the rail.
+@export var rider_gap := 3.0
 ## Exit speed as a multiple of the rider's top speed.
 @export var exit_boost := 1.35
-## Seconds for the empty seat to trundle back to the bottom.
-@export var return_time := 1.2
 
 const RAIL_OUT := 1.05 # rail's sideways distance from the ride line
 const RAIL_UP := 0.95 # rail height above the seat
 
-var _rider: DerbyVehicle
-var _s := 0.0 # 0..1 along the ride
-var _return := 0.0 # > 0 while the seat goes back down
-var _gravity := 1.0
+## One per racer on the lift.
+class Ride:
+	var vehicle: DerbyVehicle
+	var s := 0.0 # 0..1 along the ride
+	var gravity := 1.0
+	var chair: Node3D
+
+var _rides: Array[Ride] = []
+var _entry: Area3D
+var _looks: Node3D
+## The empty seat waiting at the bottom.
 var _chair: Node3D
 var _arrow: Node3D
 var _chevrons: Array[MeshInstance3D] = []
@@ -61,7 +70,7 @@ func _ready() -> void:
 	shape.position = Vector3(0, 1.0, 0.2)
 	area.add_child(shape)
 	add_child(area)
-	area.body_entered.connect(_on_body_entered)
+	_entry = area
 
 
 # --- Ride ---------------------------------------------------------------------
@@ -73,44 +82,59 @@ func _point(s: float) -> Vector3:
 	return Vector3(0.0, 0.05 + rise * up, s * length)
 
 
-func _on_body_entered(body: Node3D) -> void:
-	var v := body as DerbyVehicle
-	if v == null or _rider != null or _return > 0.0 or v.on_lift or v.locked or v.finished or not v.has_rider():
-		return
-	_rider = v
-	_s = 0.0
-	v.on_lift = true
-	v.locked = true # no fighting from the seat either
-	v.riding = false
-	_gravity = v.gravity_scale
-	v.gravity_scale = 0.0
-	Sfx.play("item_get", v.global_position, -2.0 if v.player_controlled else -10.0, 0.0)
+## Seat anyone waiting on the pad, as soon as the rider in front has
+## cleared the gap.
+func _board_waiting() -> void:
+	for body in _entry.get_overlapping_bodies():
+		var v := body as DerbyVehicle
+		if v == null or v.on_lift or v.locked or v.finished or not v.has_rider():
+			continue
+		var clear := true
+		for r in _rides:
+			if r.s * length < rider_gap:
+				clear = false
+		if not clear:
+			return
+		var ride := Ride.new()
+		ride.vehicle = v
+		ride.gravity = v.gravity_scale
+		ride.chair = _build_chair(_looks)
+		_rides.append(ride)
+		v.on_lift = true
+		v.locked = true # no fighting from the seat either
+		v.riding = false
+		v.gravity_scale = 0.0
+		Sfx.play("item_get", v.global_position, -2.0 if v.player_controlled else -10.0, 0.0)
 
 
 func _physics_process(delta: float) -> void:
 	if Engine.is_editor_hint():
 		return
-	if _rider:
-		_carry(delta)
-	elif _return > 0.0:
-		_return = maxf(_return - delta, 0.0)
-		_s = _return / return_time
-		_place_chair(_s)
+	_board_waiting()
+	for ride in _rides.duplicate():
+		_carry(ride, delta)
+	# The waiting seat hides while someone has only just set off.
+	if _chair:
+		var busy := false
+		for r in _rides:
+			if r.s * length < rider_gap:
+				busy = true
+		_chair.visible = not busy
 
 
-func _carry(delta: float) -> void:
-	var v := _rider
+func _carry(ride: Ride, delta: float) -> void:
+	var v := ride.vehicle
 	if not is_instance_valid(v):
-		_rider = null
+		_drop(ride)
 		return
-	var target := to_global(_point(_s))
+	var target := to_global(_point(ride.s))
 	# Respawned (or otherwise yanked away) mid-ride: let go, no boost.
-	if v.global_position.distance_to(target) > 4.0:
-		_release(false)
+	if v.global_position.distance_to(target) > 4.0 + speed * v.speed_mult * 0.1:
+		_release(ride, false)
 		return
-	_s = minf(_s + speed * v.speed_mult * delta / length, 1.0)
-	target = to_global(_point(_s))
-	var ahead := to_global(_point(minf(_s + 0.02, 1.0))) - to_global(_point(maxf(_s - 0.02, 0.0)))
+	ride.s = minf(ride.s + speed * v.speed_mult * delta / length, 1.0)
+	target = to_global(_point(ride.s))
+	var ahead := to_global(_point(minf(ride.s + 0.02, 1.0))) - to_global(_point(maxf(ride.s - 0.02, 0.0)))
 	var tangent := ahead.normalized() if ahead.length_squared() > 0.0001 else global_basis.z
 	v.linear_velocity = tangent * speed * v.speed_mult + (target - v.global_position) * 12.0
 	# Face along the rail, nose tipped up the stairs.
@@ -125,20 +149,27 @@ func _carry(delta: float) -> void:
 	if axis.length() > 0.00001:
 		spin = axis.normalized() * 2.0 * acos(clampf(dq.w, -1.0, 1.0)) * 10.0
 	v.angular_velocity = spin
-	_place_chair(_s)
-	if _s >= 1.0:
-		_release(true)
+	if is_instance_valid(ride.chair):
+		ride.chair.position = _point(ride.s)
+	if ride.s >= 1.0:
+		_release(ride, true)
 
 
-func _release(boost: bool) -> void:
-	var v := _rider
-	_rider = null
-	_return = return_time
+## Forget a ride and put its seat away.
+func _drop(ride: Ride) -> void:
+	_rides.erase(ride)
+	if is_instance_valid(ride.chair):
+		ride.chair.queue_free()
+
+
+func _release(ride: Ride, boost: bool) -> void:
+	var v := ride.vehicle
+	_drop(ride)
 	if not is_instance_valid(v):
 		return
 	v.on_lift = false
 	v.locked = false
-	v.gravity_scale = _gravity
+	v.gravity_scale = ride.gravity
 	v._grace = 0.6
 	if boost:
 		var fwd := global_basis.z
@@ -174,6 +205,9 @@ func _rebuild() -> void:
 	var root := Node3D.new()
 	root.name = "Looks"
 	add_child(root)
+	_looks = root
+	for r in _rides:
+		r.chair = null # freed with the old looks; riders carry on without one
 	var metal := _mat(Color(0.82, 0.82, 0.78), 0.35, 0.8)
 	var beige := _mat(Color(0.85, 0.78, 0.62), 0.7)
 	var green := _mat(Color(0.3, 0.85, 0.35), 0.5)
@@ -200,16 +234,8 @@ func _rebuild() -> void:
 	# Motor box at the top of the run.
 	_box(root, Vector3(0.35, 0.4, 0.5), _point(0.5) + side + Vector3.UP * (RAIL_UP + 0.3), beige)
 
-	# The seat: a footplate under the racer and a chair back on the rail side.
-	_chair = Node3D.new()
+	_chair = _build_chair(root)
 	_chair.name = "Chair"
-	root.add_child(_chair)
-	_box(_chair, Vector3(1.3, 0.06, 1.4), Vector3(wall_side * 0.15, -0.02, 0), beige)
-	_box(_chair, Vector3(0.12, 0.8, 1.0), Vector3(wall_side * 0.85, 0.45, 0), beige)
-	_box(_chair, Vector3(0.5, 0.08, 0.12), Vector3(wall_side * 0.55, 0.7, -0.45), beige)
-	_box(_chair, Vector3(0.5, 0.08, 0.12), Vector3(wall_side * 0.55, 0.7, 0.45), beige)
-	_box(_chair, Vector3(0.25, 0.3, 0.3), Vector3(wall_side * RAIL_OUT, RAIL_UP, 0), metal)
-	_place_chair(0.0)
 
 	# Glowing pad with running chevrons pointing up the ride.
 	_box(root, Vector3(2.4, 0.03, 3.0), Vector3(0, 0.02, -0.3), green)
@@ -250,13 +276,24 @@ func _rebuild() -> void:
 	_arrow.add_child(head)
 	var title := _label(board, "STAIR LIFT", Vector3(0, 2.25, 0), 96, Color(1.0, 0.9, 0.3))
 	title.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
-	var sub := _label(board, "SAFE RIDE + FULL NITRO", Vector3(0, 1.85, 0), 56, Color(0.6, 1.0, 0.6))
+	var sub := _label(board, "SAFE RIDE + BOOST", Vector3(0, 1.85, 0), 56, Color(0.6, 1.0, 0.6))
 	sub.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 
 
-func _place_chair(s: float) -> void:
-	if _chair:
-		_chair.position = _point(s)
+## A seat at the bottom of the rail: a footplate under the racer and a
+## chair back on the rail side.
+func _build_chair(parent: Node3D) -> Node3D:
+	var chair := Node3D.new()
+	parent.add_child(chair)
+	var metal := _mat(Color(0.82, 0.82, 0.78), 0.35, 0.8)
+	var beige := _mat(Color(0.85, 0.78, 0.62), 0.7)
+	_box(chair, Vector3(1.3, 0.06, 1.4), Vector3(wall_side * 0.15, -0.02, 0), beige)
+	_box(chair, Vector3(0.12, 0.8, 1.0), Vector3(wall_side * 0.85, 0.45, 0), beige)
+	_box(chair, Vector3(0.5, 0.08, 0.12), Vector3(wall_side * 0.55, 0.7, -0.45), beige)
+	_box(chair, Vector3(0.5, 0.08, 0.12), Vector3(wall_side * 0.55, 0.7, 0.45), beige)
+	_box(chair, Vector3(0.25, 0.3, 0.3), Vector3(wall_side * RAIL_OUT, RAIL_UP, 0), metal)
+	chair.position = _point(0.0)
+	return chair
 
 
 func _mat(color: Color, rough := 0.8, metal := 0.0) -> StandardMaterial3D:
@@ -302,7 +339,7 @@ func _label(parent: Node3D, text: String, pos: Vector3, size: int, color: Color)
 	var l := Label3D.new()
 	l.text = text
 	l.font_size = size
-	l.pixel_size = 0.008
+	l.pixel_size = 0.005
 	l.modulate = color
 	l.outline_size = 18
 	l.outline_modulate = Color(0.08, 0.06, 0.04)
