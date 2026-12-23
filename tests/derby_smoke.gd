@@ -287,19 +287,26 @@ func _superspeed() -> void:
 		_check(map.map_point(player.global_position).distance_to(map._course[0]) < 25.0, "Player isn't at the start of the map")
 		for s in race.racers:
 			_check(s.vehicle.nitro_tank_enabled and is_equal_approx(s.vehicle.nitro, s.vehicle.nitro_capacity), "Racer started without a full nitro tank")
-		var fastest := 0.0
 		var before := map.map_point(player.global_position)
 		Input.action_press("accelerate")
-		for i in 270:
-			await _ticks(1)
-			if not player.nitro_active:
-				fastest = maxf(fastest, player.speed_kmh())
+		await _ticks(270)
 		Input.action_release("accelerate")
 		_check(map.map_point(player.global_position).distance_to(before) > 20.0, "Player didn't move on the map")
 		for s in race.racers:
 			_check(Rect2(Vector2.ZERO, map.size).has_point(map.map_point(s.vehicle.global_position)), "Racer drawn off the map")
-		top[path] = fastest
 		await _dispose(scene)
+		# Time the speed alone on the track: traffic makes it a lottery.
+		var solo: Node3D = load(path).instantiate()
+		solo.racer_count = 1
+		solo.get_node("RaceManager").countdown_seconds = 1
+		_mount(solo)
+		player = solo.get_node("RaceManager").player
+		await _ticks(64)
+		Input.action_press("accelerate")
+		await _ticks(200)
+		top[path] = player.speed_kmh()
+		Input.action_release("accelerate")
+		await _dispose(solo)
 	var ratio: float = top[GameManager.SUPER_RACE_SCENE] / top[GameManager.RACE_SCENE]
 	print("Superspeed | %.1f km/h against %.1f in the dog park (x%.2f)" % [top[GameManager.SUPER_RACE_SCENE], top[GameManager.RACE_SCENE], ratio])
 	_check(ratio > 1.8 and ratio < 2.2, "Superspeed isn't double the dog park's speed")
